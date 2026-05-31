@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Question from "./Questions";
 
 export default function Home() {
   const [laptops, setLaptops] = useState([]);
@@ -48,26 +49,9 @@ export default function Home() {
         >
           Get Laptops
         </button>
-
-        {laptops.map((laptop) => (
-          <div key={laptop.id}>
-            <h2>
-              {laptop.brand} {laptop.model}
-            </h2>
-            <p>
-              Price: ${laptop.price} {laptop.currency}
-            </p>
-            <p>RAM: {laptop.ram}</p>
-            <p>Storage: {laptop.storage}</p>
-          </div>
-        ))}
-
-        {questions.map((question) => (
-          <div key={question.id}>
-            <p>{question.question}</p>
-          </div>
-        ))}
       </main>
+
+      <Question questions={questions}></Question>
     </div>
   );
 }
