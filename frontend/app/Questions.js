@@ -202,75 +202,46 @@ export default function Question({ questions }) {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-semibold text-black">
-                  {laptop.brand} {laptop.model}
+                  #{laptop.rank} — {laptop.brand} {laptop.model}
                 </h2>
 
                 <p className="text-sm text-gray-600">
-                  {laptop.category} • {laptop.operating_system}
+                  Match score: {laptop.match_score}/100
                 </p>
               </div>
 
-              <div className="text-right">
-                <p className="text-lg font-bold text-black">
-                  ${laptop.price} {laptop.currency}
-                </p>
-
-                <p className="text-xs text-gray-500">
-                  Updated: {laptop.last_updated}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2 text-sm text-gray-700">
-              <p>
-                <span className="font-medium text-black">Screen:</span>{" "}
-                {laptop.screen_size_label}
-              </p>
-
-              <p>
-                <span className="font-medium text-black">RAM:</span>{" "}
-                {laptop.ram_label}
-              </p>
-
-              <p>
-                <span className="font-medium text-black">Storage:</span>{" "}
-                {laptop.storage}GB {laptop.storage_type}
-              </p>
-
-              <p>
-                <span className="font-medium text-black">Processor:</span>{" "}
-                {laptop.processor}
-              </p>
-
-              <p>
-                <span className="font-medium text-black">GPU:</span>{" "}
-                {laptop.gpu}
-              </p>
-
-              <p>
-                <span className="font-medium text-black">OS:</span>{" "}
-                {laptop.operating_system}
+              <p className="text-lg font-bold text-black">
+                ${laptop.price} {laptop.currency}
               </p>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-3 grid grid-cols-2 gap-2 text-sm text-gray-700">
+              <p>OS: {laptop.operating_system}</p>
+              <p>Screen: {laptop.screen_size_label}</p>
+              <p>RAM: {laptop.ram_label}</p>
+              <p>
+                Storage: {laptop.storage}GB {laptop.storage_type}
+              </p>
+              <p>Processor: {laptop.processor}</p>
+              <p>GPU: {laptop.gpu}</p>
+            </div>
+
+            <div className="mt-3">
+              <p className="text-sm font-medium text-black">
+                Why this matches:
+              </p>
+              <p className="text-sm text-gray-700">{laptop.reason}</p>
+            </div>
+
+            <div className="mt-2">
+              <p className="text-sm font-medium text-black">Tradeoff:</p>
+              <p className="text-sm text-gray-700">{laptop.tradeoff}</p>
+            </div>
+
+            <div className="mt-2">
               <p className="text-sm font-medium text-black">Best for:</p>
               <p className="text-sm text-gray-700">
                 {laptop.use_case.join(", ")}
-              </p>
-            </div>
-
-            <div className="mt-3">
-              <p className="text-sm font-medium text-black">Strengths:</p>
-              <p className="text-sm text-gray-700">
-                {laptop.strengths.join(", ")}
-              </p>
-            </div>
-
-            <div className="mt-3">
-              <p className="text-sm font-medium text-black">Weaknesses:</p>
-              <p className="text-sm text-gray-700">
-                {laptop.weaknesses.join(", ")}
               </p>
             </div>
           </div>

@@ -1,9 +1,19 @@
+import json
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from openai import OpenAI
+from dotenv import load_dotenv
+
+
 from data.database import Laptops, Keyboards, Mice
 from data.questions import laptop_questions
 
+
+load_dotenv()
+
 app = FastAPI()
+client = OpenAI()
+
 
 origins = [
     "http://localhost:3000",  # Default for React/Vue
@@ -94,9 +104,86 @@ def get_recommended_laptops(data: dict):
     ]
     
     if wanted_os != "No preference":
-      matching_laptops = [
-          laptop for laptop in matching_laptops
-          if laptop["operating_system"] == wanted_os
-      ]
+        matching_laptops = [
+            laptop for laptop in matching_laptops
+            if laptop["operating_system"] == wanted_os
+        ]
 
-    return matching_laptops
+    if len(matching_laptops) == 0:
+        return {
+            "recommendations": [],
+            "message": "No laptops matched your filters."
+        }
+    
+    prompt_data = {
+        "answers": answers,
+        "filtered_laptops": matching_laptops
+    }
+
+    response = client.responses.create(
+        model="gpt-5.4-nano",
+        instructions="""
+    You are GearPilot, a tech product recommendation assistant.
+
+    You will receive:
+    1. A user's answers to laptop preference questions.
+    2. A filtered list of laptops.
+
+    Rules:
+    - Only recommend laptops from the provided list.
+    - Do not invent new laptops.
+    - Rank the laptops from best to worst match.
+    - Explain in 2 short paragraphs why each laptop matches.
+    - Mention tradeoffs if useful.
+    - Return only valid JSON.
+    - Do not include markdown.
+    - Do not include extra commentary.
+
+    Return this exact structure:
+
+    {
+      "recommendations": [
+        {
+          "id": 1,
+          "rank": 1,
+          "match_score": 90,
+          "reason": "Short explanation here.",
+          "tradeoff": "Short tradeoff here."
+        }
+      ]
+    }
+    """,
+        input=json.dumps({
+            "answers": answers,
+            "filtered_laptops": matching_laptops
+        })
+    )
+
+    ai_text = response.output_text
+    ai_result = json.loads(ai_text)
+
+    ai_recommendations = ai_result["recommendations"]
+
+    laptop_lookup = {
+        laptop["id"]: laptop
+        for laptop in matching_laptops
+    }
+
+    final_laptops = []
+
+    for recommendation in ai_recommendations:
+        laptop_id = recommendation["id"]
+        laptop = laptop_lookup.get(laptop_id)
+
+        if laptop:
+            final_laptop = {
+                **laptop,
+                "rank": recommendation["rank"],
+                "match_score": recommendation["match_score"],
+                "reason": recommendation["reason"],
+                "tradeoff": recommendation["tradeoff"]
+            }
+
+            final_laptops.append(final_laptop)
+
+    return final_laptops
