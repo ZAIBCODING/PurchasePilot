@@ -1,120 +1,384 @@
-Laptops = [
+def make_image_path(brand, model):
+    slug = f"{brand}-{model}".lower()
+    slug = slug.replace(" ", "-").replace("/", "-").replace("(", "").replace(")", "")
+    return f"/images/{slug}.jpg"
+
+
+base_laptops = [
     {
-        "id": 1,
         "model": "IdeaPad Slim 5",
         "brand": "Lenovo",
-        "category": "laptop",
-        "price": 899,
-        "currency": "CAD",
+        "price": 749,
         "operating_system": "Windows",
         "screen_size": 14,
-        "screen_size_label": "14 inch",
-        "ram": 16,
-        "ram_label": "16GB",
-        "storage": 512,
-        "storage_type": "SSD",
         "processor": "Ryzen 7",
         "gpu": "Integrated",
         "use_case": ["school", "programming", "general use"],
         "strengths": ["portable", "good battery", "good value"],
-        "weaknesses": ["not for heavy gaming"],
-        "image": "/images/lenovo-ideapad-slim-5.jpg",
-        "affiliate_url": "",
-        "last_updated": "2026-05-28"
+        "weaknesses": ["not for heavy gaming"]
     },
     {
-        "id": 2,
         "model": "MacBook Air M2",
         "brand": "Apple",
-        "category": "laptop",
-        "price": 1299,
-        "currency": "CAD",
+        "price": 1099,
         "operating_system": "macOS",
         "screen_size": 13,
-        "screen_size_label": "13 inch",
-        "ram": 8,
-        "ram_label": "8GB",
-        "storage": 256,
-        "storage_type": "SSD",
         "processor": "Apple M2",
         "gpu": "Integrated",
         "use_case": ["school", "programming", "business", "portable use"],
         "strengths": ["excellent battery", "lightweight", "premium build"],
-        "weaknesses": ["less storage", "more expensive"],
-        "image": "/images/macbook-air-m2.jpg",
-        "affiliate_url": "",
-        "last_updated": "2026-05-28"
+        "weaknesses": ["more expensive", "limited gaming support"]
     },
     {
-        "id": 3,
         "model": "Vivobook 15",
         "brand": "ASUS",
-        "category": "laptop",
-        "price": 699,
-        "currency": "CAD",
+        "price": 599,
         "operating_system": "Windows",
         "screen_size": 15.6,
-        "screen_size_label": "15.6 inch",
-        "ram": 16,
-        "ram_label": "16GB",
-        "storage": 512,
-        "storage_type": "SSD",
         "processor": "Intel Core i5",
         "gpu": "Integrated",
         "use_case": ["school", "general use", "budget programming"],
-        "strengths": ["affordable", "large screen", "good storage"],
-        "weaknesses": ["average battery", "less premium build"],
-        "image": "/images/asus-vivobook-15.jpg",
-        "affiliate_url": "",
-        "last_updated": "2026-05-28"
+        "strengths": ["affordable", "large screen", "good storage options"],
+        "weaknesses": ["average battery", "less premium build"]
     },
     {
-        "id": 4,
         "model": "Pavilion 15",
         "brand": "HP",
-        "category": "laptop",
-        "price": 799,
-        "currency": "CAD",
+        "price": 649,
         "operating_system": "Windows",
         "screen_size": 15.6,
-        "screen_size_label": "15.6 inch",
-        "ram": 16,
-        "ram_label": "16GB",
-        "storage": 512,
-        "storage_type": "SSD",
         "processor": "AMD Ryzen 5",
         "gpu": "Integrated",
         "use_case": ["school", "office", "programming", "general use"],
-        "strengths": ["balanced specs", "good everyday laptop"],
-        "weaknesses": ["not ideal for serious gaming"],
-        "image": "/images/hp-pavilion-15.jpg",
-        "affiliate_url": "",
-        "last_updated": "2026-05-28"
+        "strengths": ["balanced specs", "good everyday laptop", "fair price"],
+        "weaknesses": ["not ideal for serious gaming"]
     },
     {
-        "id": 5,
         "model": "Nitro V 15",
         "brand": "Acer",
-        "category": "laptop",
-        "price": 1099,
-        "currency": "CAD",
+        "price": 949,
         "operating_system": "Windows",
         "screen_size": 15.6,
-        "screen_size_label": "15.6 inch",
-        "ram": 16,
-        "ram_label": "16GB",
-        "storage": 512,
-        "storage_type": "SSD",
         "processor": "Intel Core i5",
         "gpu": "RTX 4050",
         "use_case": ["gaming", "school", "programming", "content creation"],
-        "strengths": ["good gaming performance", "dedicated GPU"],
-        "weaknesses": ["heavier", "weaker battery"],
-        "image": "/images/acer-nitro-v15.jpg",
-        "affiliate_url": "",
-        "last_updated": "2026-05-28"
+        "strengths": ["dedicated GPU", "good gaming performance", "strong value"],
+        "weaknesses": ["heavier", "weaker battery"]
+    },
+    {
+        "model": "Inspiron 14",
+        "brand": "Dell",
+        "price": 699,
+        "operating_system": "Windows",
+        "screen_size": 14,
+        "processor": "Intel Core i5",
+        "gpu": "Integrated",
+        "use_case": ["school", "business", "general use"],
+        "strengths": ["portable", "simple design", "reliable for everyday use"],
+        "weaknesses": ["not a gaming laptop"]
+    },
+    {
+        "model": "ThinkPad E14",
+        "brand": "Lenovo",
+        "price": 849,
+        "operating_system": "Windows",
+        "screen_size": 14,
+        "processor": "Ryzen 5",
+        "gpu": "Integrated",
+        "use_case": ["business", "programming", "school", "office"],
+        "strengths": ["great keyboard", "durable design", "good for productivity"],
+        "weaknesses": ["plain design", "not ideal for gaming"]
+    },
+    {
+        "model": "Zenbook 14",
+        "brand": "ASUS",
+        "price": 1099,
+        "operating_system": "Windows",
+        "screen_size": 14,
+        "processor": "Intel Core Ultra 5",
+        "gpu": "Integrated",
+        "use_case": ["school", "business", "programming", "portable use"],
+        "strengths": ["lightweight", "premium build", "good display"],
+        "weaknesses": ["limited gaming performance"]
+    },
+    {
+        "model": "Envy x360 14",
+        "brand": "HP",
+        "price": 1049,
+        "operating_system": "Windows",
+        "screen_size": 14,
+        "processor": "Ryzen 7",
+        "gpu": "Integrated",
+        "use_case": ["school", "business", "content creation", "general use"],
+        "strengths": ["convertible design", "touchscreen", "good everyday performance"],
+        "weaknesses": ["not for heavy gaming"]
+    },
+    {
+        "model": "Aspire 5",
+        "brand": "Acer",
+        "price": 599,
+        "operating_system": "Windows",
+        "screen_size": 15.6,
+        "processor": "Ryzen 5",
+        "gpu": "Integrated",
+        "use_case": ["school", "general use", "budget programming"],
+        "strengths": ["affordable", "practical", "good for basic work"],
+        "weaknesses": ["average screen", "basic build"]
+    },
+    {
+        "model": "XPS 13",
+        "brand": "Dell",
+        "price": 1499,
+        "operating_system": "Windows",
+        "screen_size": 13.4,
+        "processor": "Intel Core Ultra 7",
+        "gpu": "Integrated",
+        "use_case": ["business", "programming", "portable use", "premium setup"],
+        "strengths": ["premium design", "very portable", "strong display"],
+        "weaknesses": ["expensive", "limited ports"]
+    },
+    {
+        "model": "MacBook Air M3",
+        "brand": "Apple",
+        "price": 1299,
+        "operating_system": "macOS",
+        "screen_size": 13.6,
+        "processor": "Apple M3",
+        "gpu": "Integrated",
+        "use_case": ["school", "programming", "business", "portable use"],
+        "strengths": ["excellent battery", "fast for everyday work", "premium build"],
+        "weaknesses": ["expensive upgrades", "limited gaming support"]
+    },
+    {
+        "model": "MacBook Pro 14 M3",
+        "brand": "Apple",
+        "price": 1999,
+        "operating_system": "macOS",
+        "screen_size": 14.2,
+        "processor": "Apple M3 Pro",
+        "gpu": "Integrated",
+        "use_case": ["programming", "content creation", "business", "premium setup"],
+        "strengths": ["powerful", "excellent display", "great battery"],
+        "weaknesses": ["very expensive"]
+    },
+    {
+        "model": "Legion 5",
+        "brand": "Lenovo",
+        "price": 1499,
+        "operating_system": "Windows",
+        "screen_size": 16,
+        "processor": "Ryzen 7",
+        "gpu": "RTX 4060",
+        "use_case": ["gaming", "programming", "content creation"],
+        "strengths": ["strong gaming performance", "good cooling", "large screen"],
+        "weaknesses": ["heavy", "shorter battery life"]
+    },
+    {
+        "model": "TUF A15",
+        "brand": "ASUS",
+        "price": 1299,
+        "operating_system": "Windows",
+        "screen_size": 15.6,
+        "processor": "Ryzen 7",
+        "gpu": "RTX 4060",
+        "use_case": ["gaming", "school", "programming", "content creation"],
+        "strengths": ["durable", "good GPU", "strong value for gaming"],
+        "weaknesses": ["chunky design", "average portability"]
+    },
+    {
+        "model": "Katana 15",
+        "brand": "MSI",
+        "price": 1199,
+        "operating_system": "Windows",
+        "screen_size": 15.6,
+        "processor": "Intel Core i7",
+        "gpu": "RTX 4060",
+        "use_case": ["gaming", "content creation", "programming"],
+        "strengths": ["strong CPU", "dedicated GPU", "good for games"],
+        "weaknesses": ["battery life is not a strength"]
+    },
+    {
+        "model": "Swift Go 14",
+        "brand": "Acer",
+        "price": 899,
+        "operating_system": "Windows",
+        "screen_size": 14,
+        "processor": "Intel Core Ultra 5",
+        "gpu": "Integrated",
+        "use_case": ["school", "business", "portable use", "programming"],
+        "strengths": ["portable", "good display", "modern processor"],
+        "weaknesses": ["not for heavy gaming"]
+    },
+    {
+        "model": "Galaxy Book4",
+        "brand": "Samsung",
+        "price": 999,
+        "operating_system": "Windows",
+        "screen_size": 15.6,
+        "processor": "Intel Core 5",
+        "gpu": "Integrated",
+        "use_case": ["school", "business", "general use"],
+        "strengths": ["thin design", "good screen", "good for everyday work"],
+        "weaknesses": ["limited gaming performance"]
+    },
+    {
+        "model": "Surface Laptop 5",
+        "brand": "Microsoft",
+        "price": 1199,
+        "operating_system": "Windows",
+        "screen_size": 13.5,
+        "processor": "Intel Core i5",
+        "gpu": "Integrated",
+        "use_case": ["school", "business", "portable use"],
+        "strengths": ["premium feel", "touchscreen", "portable"],
+        "weaknesses": ["expensive for specs"]
+    },
+    {
+        "model": "Framework Laptop 13",
+        "brand": "Framework",
+        "price": 1299,
+        "operating_system": "Windows",
+        "screen_size": 13.5,
+        "processor": "Intel Core Ultra 5",
+        "gpu": "Integrated",
+        "use_case": ["programming", "school", "business", "portable use"],
+        "strengths": ["repairable", "upgradeable", "portable"],
+        "weaknesses": ["can be expensive", "less common in stores"]
+    },
+    {
+        "model": "Chromebook Plus 514",
+        "brand": "Acer",
+        "price": 499,
+        "operating_system": "ChromeOS",
+        "screen_size": 14,
+        "processor": "Intel Core i3",
+        "gpu": "Integrated",
+        "use_case": ["school", "general use", "web browsing"],
+        "strengths": ["cheap", "simple", "good battery"],
+        "weaknesses": ["limited for Windows apps", "not ideal for heavy programming"]
+    },
+    {
+        "model": "Chromebook Duet 5",
+        "brand": "Lenovo",
+        "price": 449,
+        "operating_system": "ChromeOS",
+        "screen_size": 13.3,
+        "processor": "Snapdragon 7c",
+        "gpu": "Integrated",
+        "use_case": ["school", "web browsing", "portable use"],
+        "strengths": ["very portable", "touchscreen", "simple to use"],
+        "weaknesses": ["limited performance", "not good for gaming"]
+    },
+    {
+        "model": "Chromebook Plus CX34",
+        "brand": "ASUS",
+        "price": 549,
+        "operating_system": "ChromeOS",
+        "screen_size": 14,
+        "processor": "Intel Core i3",
+        "gpu": "Integrated",
+        "use_case": ["school", "general use", "web browsing"],
+        "strengths": ["affordable", "simple", "good for cloud apps"],
+        "weaknesses": ["limited offline software support"]
+    },
+    {
+        "model": "Blade 14",
+        "brand": "Razer",
+        "price": 2499,
+        "operating_system": "Windows",
+        "screen_size": 14,
+        "processor": "Ryzen 9",
+        "gpu": "RTX 4070",
+        "use_case": ["gaming", "content creation", "premium setup"],
+        "strengths": ["premium build", "powerful GPU", "portable for gaming"],
+        "weaknesses": ["very expensive", "can run hot"]
+    },
+    {
+        "model": "ROG Zephyrus G14",
+        "brand": "ASUS",
+        "price": 1999,
+        "operating_system": "Windows",
+        "screen_size": 14,
+        "processor": "Ryzen 9",
+        "gpu": "RTX 4060",
+        "use_case": ["gaming", "programming", "content creation", "portable use"],
+        "strengths": ["powerful", "portable gaming laptop", "premium design"],
+        "weaknesses": ["expensive", "battery depends on workload"]
     }
 ]
+
+
+configs = [
+    {
+        "suffix": "8GB/256GB",
+        "ram": 8,
+        "storage": 256,
+        "price_add": 0,
+        "strength_extra": "lower cost",
+        "weakness_extra": "less memory and storage"
+    },
+    {
+        "suffix": "16GB/512GB",
+        "ram": 16,
+        "storage": 512,
+        "price_add": 200,
+        "strength_extra": "better multitasking",
+        "weakness_extra": "costs more than base model"
+    },
+    {
+        "suffix": "16GB/1TB",
+        "ram": 16,
+        "storage": 1000,
+        "price_add": 350,
+        "strength_extra": "large storage",
+        "weakness_extra": "higher price"
+    },
+    {
+        "suffix": "32GB/1TB",
+        "ram": 32,
+        "storage": 1000,
+        "price_add": 600,
+        "strength_extra": "excellent multitasking",
+        "weakness_extra": "expensive configuration"
+    }
+]
+
+
+Laptops = []
+
+current_id = 1
+
+for base in base_laptops:
+    for config in configs:
+        screen_label = f"{base['screen_size']:g} inch"
+        full_model = f"{base['model']} {config['suffix']}"
+
+        laptop = {
+            "id": current_id,
+            "model": full_model,
+            "brand": base["brand"],
+            "category": "laptop",
+            "price": base["price"] + config["price_add"],
+            "currency": "CAD",
+            "operating_system": base["operating_system"],
+            "screen_size": base["screen_size"],
+            "screen_size_label": screen_label,
+            "ram": config["ram"],
+            "ram_label": f"{config['ram']}GB",
+            "storage": config["storage"],
+            "storage_type": "SSD",
+            "processor": base["processor"],
+            "gpu": base["gpu"],
+            "use_case": base["use_case"],
+            "strengths": base["strengths"] + [config["strength_extra"]],
+            "weaknesses": base["weaknesses"] + [config["weakness_extra"]],
+            "image": make_image_path(base["brand"], base["model"]),
+            "affiliate_url": "",
+            "last_updated": "2026-06-07"
+        }
+
+        Laptops.append(laptop)
+        current_id += 1
 
 Keyboards = [
     {

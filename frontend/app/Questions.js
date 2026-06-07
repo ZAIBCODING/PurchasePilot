@@ -2,21 +2,41 @@
 
 import { useState } from "react";
 
+function getDefaultPriceRange(question) {
+  return {
+    min: question.default_min ?? question.min ?? 0,
+    max: question.default_max ?? question.max ?? 0,
+  };
+}
+
 export default function Question({ questions }) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [done, setDone] = useState(false);
   const [laptops, setLaptops] = useState([]);
 
+  const currentQuestion = questions[currentQuestionIndex];
+  const isPriceRangeQuestion = currentQuestion?.type === "price_range";
+  const isCustomTextQuestion = currentQuestion?.type === "custom_text";
+
   if (questions.length === 0) {
     return <p>No questions loaded yet.</p>;
   }
 
-  const currentQuestion = questions[currentQuestionIndex];
-
   const isFirstQuestion = currentQuestionIndex === 0;
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
-  const hasAnsweredCurrent = answers[currentQuestion.id] !== undefined;
+  const currentAnswer = answers[currentQuestion.id];
+  const priceRange = isPriceRangeQuestion
+    ? currentAnswer ?? getDefaultPriceRange(currentQuestion)
+    : null;
+  const hasAnsweredCurrent =
+    ((isCustomTextQuestion && currentAnswer?.trim().length > 0) ||
+      (!isCustomTextQuestion &&
+        (currentAnswer !== undefined || isPriceRangeQuestion))) &&
+    (!isPriceRangeQuestion ||
+      (Number.isFinite(priceRange.min) &&
+        Number.isFinite(priceRange.max) &&
+        priceRange.min <= priceRange.max));
 
   const baseButtonClass =
     "font-medium py-2 px-4 rounded-md transition-colors duration-200 border";
@@ -30,10 +50,16 @@ export default function Question({ questions }) {
   function nextQuestion() {
     if (!hasAnsweredCurrent || done) return;
 
+    if (isPriceRangeQuestion) {
+      setAnswers({
+        ...answers,
+        [currentQuestion.id]: priceRange,
+      });
+    }
+
     if (!isLastQuestion) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
     } else {
-      console.log("Finished all questions");
       setDone(true);
     }
   }
@@ -73,6 +99,52 @@ export default function Question({ questions }) {
     setAnswers(updatedAnswers);
   }
 
+  function handleTextAnswerChange(value) {
+    const maxLength = currentQuestion.max_length ?? 300;
+
+    setAnswers({
+      ...answers,
+      [currentQuestion.id]: value.slice(0, maxLength),
+    });
+  }
+
+  function clampPriceValue(value) {
+    const numericValue = Number(value);
+
+    if (!Number.isFinite(numericValue)) {
+      return currentQuestion.min;
+    }
+
+    return Math.min(currentQuestion.max, Math.max(currentQuestion.min, numericValue));
+  }
+
+  function handlePriceChange(field, value) {
+    const nextValue = clampPriceValue(value);
+
+    setAnswers((prev) => {
+      const currentRange =
+        prev[currentQuestion.id] ?? getDefaultPriceRange(currentQuestion);
+
+      if (field === "min") {
+        return {
+          ...prev,
+          [currentQuestion.id]: {
+            min: Math.min(nextValue, currentRange.max),
+            max: currentRange.max,
+          },
+        };
+      }
+
+      return {
+        ...prev,
+        [currentQuestion.id]: {
+          min: currentRange.min,
+          max: Math.max(nextValue, currentRange.min),
+        },
+      };
+    });
+  }
+
   // async function findLaptops() {
   //   try {
   //     const response = await fetch("http://127.0.0.1:8000/api/laptops");
@@ -92,19 +164,29 @@ export default function Question({ questions }) {
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json", // Alert server you are sending JSON
+            "Content-Type": "application/json",
           },
-          body: JSON.stringify({ answers }), // Turn your object into a string
+          body: JSON.stringify({ answers }),
         },
       );
 
       if (!response.ok) {
+        const errorText = await response.text();
+        console.log("Backend error:", errorText);
         throw new Error("Network response failure");
       }
 
       const data = await response.json();
       console.log("Success:", data);
-      setLaptops(data);
+      console.log("Is array?", Array.isArray(data));
+
+      if (Array.isArray(data)) {
+        setLaptops(data);
+      } else if (Array.isArray(data.recommendations)) {
+        setLaptops(data.recommendations);
+      } else {
+        setLaptops([]);
+      }
     } catch (error) {
       console.error("Error sending data:", error);
     }
@@ -123,17 +205,123 @@ export default function Question({ questions }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {currentQuestion.options.map((option) => (
-            <button
-              key={option}
-              onClick={() => handleOptionClick(option)}
-              className="rounded border-2 border-black bg-white px-4 py-3 text-left text-black transition duration-150 hover:bg-gray-100 active:scale-95"
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+        {isPriceRangeQuestion ? (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="space-y-2 text-sm font-medium text-gray-700">
+                Minimum price
+                <div className="flex items-center gap-2 rounded border-2 border-black px-3 py-2">
+                  <span>{currentQuestion.currency ?? "$"}</span>
+                  <input
+                    type="number"
+                    min={currentQuestion.min}
+                    max={priceRange.max}
+                    step={currentQuestion.step}
+                    value={priceRange.min}
+                    onChange={(event) =>
+                      handlePriceChange("min", event.target.value)
+                    }
+                    className="w-full bg-transparent text-black outline-none"
+                  />
+                </div>
+              </label>
+
+              <label className="space-y-2 text-sm font-medium text-gray-700">
+                Maximum price
+                <div className="flex items-center gap-2 rounded border-2 border-black px-3 py-2">
+                  <span>{currentQuestion.currency ?? "$"}</span>
+                  <input
+                    type="number"
+                    min={priceRange.min}
+                    max={currentQuestion.max}
+                    step={currentQuestion.step}
+                    value={priceRange.max}
+                    onChange={(event) =>
+                      handlePriceChange("max", event.target.value)
+                    }
+                    className="w-full bg-transparent text-black outline-none"
+                  />
+                </div>
+              </label>
+            </div>
+
+            <div className="space-y-4">
+              <input
+                type="range"
+                min={currentQuestion.min}
+                max={currentQuestion.max}
+                step={currentQuestion.step}
+                value={priceRange.min}
+                onChange={(event) =>
+                  handlePriceChange("min", event.target.value)
+                }
+                className="w-full accent-blue-600"
+                aria-label="Minimum price"
+              />
+
+              <input
+                type="range"
+                min={currentQuestion.min}
+                max={currentQuestion.max}
+                step={currentQuestion.step}
+                value={priceRange.max}
+                onChange={(event) =>
+                  handlePriceChange("max", event.target.value)
+                }
+                className="w-full accent-blue-600"
+                aria-label="Maximum price"
+              />
+            </div>
+
+            <p className="text-sm font-medium text-gray-700">
+              {currentQuestion.currency ?? "$"} {priceRange.min} -{" "}
+              {currentQuestion.currency ?? "$"} {priceRange.max}
+            </p>
+          </div>
+        ) : isCustomTextQuestion ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
+              <span>{currentQuestion.label ?? "Custom answer question"}</span>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-full border border-gray-400 px-3 py-1 font-medium text-gray-700"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gray-500 text-xs">
+                  i
+                </span>
+                Explain
+              </button>
+            </div>
+
+            <textarea
+              value={currentAnswer ?? ""}
+              maxLength={currentQuestion.max_length ?? 300}
+              placeholder={currentQuestion.placeholder ?? "Type your answer here"}
+              onChange={(event) => handleTextAnswerChange(event.target.value)}
+              className="min-h-36 w-full resize-y rounded-xl border border-gray-300 px-4 py-4 text-black outline-none transition focus:border-blue-600"
+            />
+
+            <p className="text-right text-sm text-gray-500">
+              {(currentAnswer ?? "").length} / {currentQuestion.max_length ?? 300} characters
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {currentQuestion.options.map((option) => (
+              <button
+                key={option}
+                onClick={() => handleOptionClick(option)}
+                className={`rounded border-2 px-4 py-3 text-left text-black transition duration-150 hover:bg-gray-100 active:scale-95 ${
+                  currentAnswer === option
+                    ? "border-blue-600 bg-blue-50"
+                    : "border-black bg-white"
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2">
@@ -187,65 +375,70 @@ export default function Question({ questions }) {
           {Object.entries(answers).map(([questionId, answer]) => (
             <div key={questionId} className="flex gap-2">
               <span className="font-medium">{questionId}:</span>
-              <span>{answer}</span>
+              <span>
+                {typeof answer === "object"
+                  ? `${answer.min} - ${answer.max}`
+                  : answer}
+              </span>
             </div>
           ))}
         </div>
       )}
 
       <div className="w-full max-w-3xl space-y-4">
-        {laptops.map((laptop) => (
-          <div
-            key={laptop.id}
-            className="rounded-lg border border-gray-300 bg-white p-4"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-black">
-                  #{laptop.rank} — {laptop.brand} {laptop.model}
-                </h2>
+        {Array.isArray(laptops) &&
+          laptops.map((laptop) => (
+            <div
+              key={laptop.id}
+              className="rounded-lg border border-gray-300 bg-white p-4"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-semibold text-black">
+                    #{laptop.rank} — {laptop.brand} {laptop.model}
+                  </h2>
 
-                <p className="text-sm text-gray-600">
-                  Match score: {laptop.match_score}/100
+                  <p className="text-sm text-gray-600">
+                    Match score: {laptop.match_score}/100
+                  </p>
+                </div>
+
+                <p className="text-lg font-bold text-black">
+                  ${laptop.price} {laptop.currency}
                 </p>
               </div>
 
-              <p className="text-lg font-bold text-black">
-                ${laptop.price} {laptop.currency}
-              </p>
-            </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-sm text-gray-700">
+                <p>OS: {laptop.operating_system}</p>
+                <p>Screen: {laptop.screen_size_label}</p>
+                <p>RAM: {laptop.ram_label}</p>
+                <p>
+                  Storage: {laptop.storage}GB {laptop.storage_type}
+                </p>
+                <p>Processor: {laptop.processor}</p>
+                <p>GPU: {laptop.gpu}</p>
+              </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2 text-sm text-gray-700">
-              <p>OS: {laptop.operating_system}</p>
-              <p>Screen: {laptop.screen_size_label}</p>
-              <p>RAM: {laptop.ram_label}</p>
-              <p>
-                Storage: {laptop.storage}GB {laptop.storage_type}
-              </p>
-              <p>Processor: {laptop.processor}</p>
-              <p>GPU: {laptop.gpu}</p>
-            </div>
+              <div className="mt-3">
+                <p className="text-sm font-medium text-black">
+                  Why this matches:
+                </p>
+                <p className="text-sm text-gray-700">{laptop.reason}</p>
+              </div>
 
-            <div className="mt-3">
-              <p className="text-sm font-medium text-black">
-                Why this matches:
-              </p>
-              <p className="text-sm text-gray-700">{laptop.reason}</p>
-            </div>
+              <div className="mt-2">
+                <p className="text-sm font-medium text-black">Tradeoff:</p>
+                <p className="text-sm text-gray-700">{laptop.tradeoff}</p>
+              </div>
 
-            <div className="mt-2">
-              <p className="text-sm font-medium text-black">Tradeoff:</p>
-              <p className="text-sm text-gray-700">{laptop.tradeoff}</p>
+              <div className="mt-2">
+                <p className="text-sm font-medium text-black">Best for:</p>
+                <p className="text-sm text-gray-700">
+                  {laptop.use_case.join(", ")}
+                </p>
+              </div>
             </div>
-
-            <div className="mt-2">
-              <p className="text-sm font-medium text-black">Best for:</p>
-              <p className="text-sm text-gray-700">
-                {laptop.use_case.join(", ")}
-              </p>
-            </div>
-          </div>
-        ))}
+          ))}
       </div>
     </div>
   );

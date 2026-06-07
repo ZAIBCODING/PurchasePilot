@@ -98,5 +98,24 @@ laptop_questions = [
             "1TB or more",
             "Not sure"
         ]
-    }
+    },
+    {
+        "id": "specific_requirements",
+        "question": "Do you have any specific requirements or preferences not covered by the previous questions?",
+        "type": "custom_text",
+        "label": "Custom answer question",
+        "placeholder": "Type your answer here",
+        "max_length": 300
+    },
+    {
+    "id": "price_range",
+    "question": "What price range are you looking for?",
+    "type": "price_range",
+    "min": 0,
+    "max": 3000,
+    "step": 50,
+    "default_min": 500,
+    "default_max": 1500,
+    "currency": "CAD"
+}
 ]
