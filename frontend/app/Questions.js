@@ -14,6 +14,7 @@ export default function Question({ questions }) {
   const [answers, setAnswers] = useState({});
   const [done, setDone] = useState(false);
   const [laptops, setLaptops] = useState([]);
+  const [showCustomTextHelp, setShowCustomTextHelp] = useState(false);
 
   const currentQuestion = questions[currentQuestionIndex];
   const isPriceRangeQuestion = currentQuestion?.type === "price_range";
@@ -58,6 +59,7 @@ export default function Question({ questions }) {
     }
 
     if (!isLastQuestion) {
+      setShowCustomTextHelp(false);
       setCurrentQuestionIndex(currentQuestionIndex + 1);
     } else {
       setDone(true);
@@ -74,6 +76,7 @@ export default function Question({ questions }) {
     });
 
     if (!isLastQuestion) {
+      setShowCustomTextHelp(false);
       setCurrentQuestionIndex(currentQuestionIndex + 1);
     } else {
       console.log("Finished all questions");
@@ -85,6 +88,7 @@ export default function Question({ questions }) {
     if (isFirstQuestion) return;
 
     setDone(false);
+    setShowCustomTextHelp(false);
     setCurrentQuestionIndex(currentQuestionIndex - 1);
   }
 
@@ -284,6 +288,8 @@ export default function Question({ questions }) {
               <span>{currentQuestion.label ?? "Custom answer question"}</span>
               <button
                 type="button"
+                onClick={() => setShowCustomTextHelp((isShowing) => !isShowing)}
+                aria-expanded={showCustomTextHelp}
                 className="inline-flex items-center gap-2 rounded-full border border-gray-400 px-3 py-1 font-medium text-gray-700"
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gray-500 text-xs">
@@ -292,6 +298,14 @@ export default function Question({ questions }) {
                 Explain
               </button>
             </div>
+
+            {showCustomTextHelp && (
+              <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm leading-relaxed text-blue-900">
+                Use this for anything the earlier questions missed, like a
+                touchscreen, quiet keyboard, USB-C charging, specific ports,
+                software needs, or brands you want to avoid.
+              </p>
+            )}
 
             <textarea
               value={currentAnswer ?? ""}
