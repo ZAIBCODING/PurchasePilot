@@ -119,3 +119,224 @@ laptop_questions = [
     "currency": "CAD"
 }
 ]
+
+
+keyboard_questions = [
+    {
+        "id": "main_use",
+        "question": "What will you mostly use the keyboard for?",
+        "type": "single_choice",
+        "options": [
+            "School",
+            "Programming",
+            "Business/office work",
+            "Gaming",
+            "Typing/writing",
+            "General everyday use"
+        ]
+    },
+    {
+        "id": "keyboard_type",
+        "question": "What type of keyboard do you want?",
+        "type": "single_choice",
+        "options": [
+            "Mechanical",
+            "Membrane",
+            "Low-profile",
+            "No preference"
+        ]
+    },
+    {
+        "id": "layout",
+        "question": "What keyboard layout do you prefer?",
+        "type": "single_choice",
+        "options": [
+            "Full-size",
+            "Tenkeyless",
+            "75%",
+            "60%",
+            "No preference"
+        ]
+    },
+    {
+        "id": "connection",
+        "question": "Do you prefer wired or wireless?",
+        "type": "single_choice",
+        "options": [
+            "Wired",
+            "Wireless",
+            "Either is fine"
+        ]
+    },
+    {
+        "id": "switch_preference",
+        "question": "What kind of typing feel do you prefer?",
+        "type": "single_choice",
+        "options": [
+            "Quiet and smooth",
+            "Clicky and tactile",
+            "Soft and simple",
+            "Not sure"
+        ]
+    },
+    {
+        "id": "noise_level",
+        "question": "How important is quiet typing?",
+        "type": "single_choice",
+        "options": [
+            "Very important",
+            "Somewhat important",
+            "Not important"
+        ]
+    },
+    {
+        "id": "rgb",
+        "question": "Do you want RGB lighting?",
+        "type": "single_choice",
+        "options": [
+            "Yes",
+            "No",
+            "No preference"
+        ]
+    },
+    {
+        "id": "portability",
+        "question": "How important is portability?",
+        "type": "single_choice",
+        "options": [
+            "Very important",
+            "Somewhat important",
+            "Not important"
+        ]
+    },
+    {
+        "id": "specific_requirements",
+        "question": "Do you have any specific requirements or preferences not covered by the previous questions?",
+        "type": "custom_text",
+        "label": "Custom answer question",
+        "placeholder": "Type your answer here",
+        "max_length": 300
+    },
+    {
+        "id": "price_range",
+        "question": "What price range are you looking for?",
+        "type": "price_range",
+        "min": 0,
+        "max": 500,
+        "step": 10,
+        "default_min": 40,
+        "default_max": 180,
+        "currency": "CAD"
+    }
+]
+
+mouse_questions = [
+    {
+        "id": "main_use",
+        "question": "What will you mostly use the mouse for?",
+        "type": "single_choice",
+        "options": [
+            "School",
+            "Programming",
+            "Business/office work",
+            "Gaming",
+            "Design/productivity",
+            "General everyday use"
+        ]
+    },
+    {
+        "id": "mouse_type",
+        "question": "What type of mouse are you looking for?",
+        "type": "single_choice",
+        "options": [
+            "Gaming mouse",
+            "Productivity mouse",
+            "Portable mouse",
+            "Ergonomic mouse",
+            "No preference"
+        ]
+    },
+    {
+        "id": "connection",
+        "question": "Do you prefer wired or wireless?",
+        "type": "single_choice",
+        "options": [
+            "Wired",
+            "Wireless",
+            "Either is fine"
+        ]
+    },
+    {
+        "id": "gaming",
+        "question": "Will you use it for gaming?",
+        "type": "single_choice",
+        "options": [
+            "No gaming",
+            "Light gaming",
+            "Moderate gaming",
+            "Competitive gaming"
+        ]
+    },
+    {
+        "id": "weight_preference",
+        "question": "What mouse weight do you prefer?",
+        "type": "single_choice",
+        "options": [
+            "Lightweight",
+            "Medium weight",
+            "Heavy/solid feel",
+            "No preference"
+        ]
+    },
+    {
+        "id": "hand_size",
+        "question": "What is your hand size?",
+        "type": "single_choice",
+        "options": [
+            "Small",
+            "Medium",
+            "Large",
+            "Not sure"
+        ]
+    },
+    {
+        "id": "grip_style",
+        "question": "What grip style do you use?",
+        "type": "single_choice",
+        "options": [
+            "Palm grip",
+            "Claw grip",
+            "Fingertip grip",
+            "Not sure"
+        ]
+    },
+    {
+        "id": "rgb",
+        "question": "Do you want RGB lighting?",
+        "type": "single_choice",
+        "options": [
+            "Yes",
+            "No",
+            "No preference"
+        ]
+    },
+    {
+        "id": "specific_requirements",
+        "question": "Do you have any specific requirements or preferences not covered by the previous questions?",
+        "type": "custom_text",
+        "label": "Custom answer question",
+        "placeholder": "Type your answer here",
+        "max_length": 300
+    },
+    {
+        "id": "price_range",
+        "question": "What price range are you looking for?",
+        "type": "price_range",
+        "min": 0,
+        "max": 300,
+        "step": 10,
+        "default_min": 30,
+        "default_max": 150,
+        "currency": "CAD"
+    }
+]

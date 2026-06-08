@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 
 from data.database import Keyboards, Mice
-from data.questions import laptop_questions
+from data.questions import laptop_questions, keyboard_questions, mouse_questions
 from product_db import (
     get_laptop_rows,
     get_review_listings,
@@ -68,6 +68,14 @@ def review_listings():
 @app.get("/api/questions/laptops")
 def get_laptop_questions():
     return laptop_questions
+
+@app.get("/api/questions/keyboards")
+def get_keyboard_questions():
+    return keyboard_questions
+
+@app.get("/api/questions/mice")
+def get_mouse_questions():
+    return mouse_questions
 
 def price_range_from_answers(answers):
     price_range = answers.get("price_range", {})
