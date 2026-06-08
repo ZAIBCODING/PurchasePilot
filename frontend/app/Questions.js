@@ -9,11 +9,62 @@ function getDefaultPriceRange(question) {
   };
 }
 
-export default function Question({ questions }) {
+const categoryLabels = {
+  laptops: "Laptop",
+  keyboards: "Keyboard",
+  mice: "Mouse",
+};
+
+function renderProductDetails(product, category) {
+  if (category === "laptops") {
+    return (
+      <>
+        <p>OS: {product.operating_system}</p>
+        <p>Screen: {product.screen_size_label}</p>
+        <p>RAM: {product.ram_label}</p>
+        <p>
+          Storage: {product.storage}GB {product.storage_type}
+        </p>
+        <p>Processor: {product.processor}</p>
+        <p>GPU: {product.gpu}</p>
+      </>
+    );
+  }
+
+  if (category === "keyboards") {
+    return (
+      <>
+        <p>Type: {product.keyboard_type}</p>
+        <p>Layout: {product.layout}</p>
+        <p>Connection: {product.connection}</p>
+        <p>Switch: {product.switch_type}</p>
+        <p>RGB: {product.rgb ? "Yes" : "No"}</p>
+      </>
+    );
+  }
+
+  if (category === "mice") {
+    return (
+      <>
+        <p>Type: {product.mouse_type}</p>
+        <p>Connection: {product.connection}</p>
+        <p>Weight: {product.weight}</p>
+        <p>Sensor: {product.sensor}</p>
+        <p>RGB: {product.rgb ? "Yes" : "No"}</p>
+        <p>Hand size: {product.hand_size?.join(", ")}</p>
+        <p>Grip: {product.grip_style?.join(", ")}</p>
+      </>
+    );
+  }
+
+  return null;
+}
+
+export default function Question({ questions, category = "laptops" }) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [done, setDone] = useState(false);
-  const [laptops, setLaptops] = useState([]);
+  const [products, setProducts] = useState([]);
   const [showCustomTextHelp, setShowCustomTextHelp] = useState(false);
 
   const currentQuestion = questions[currentQuestionIndex];
@@ -28,7 +79,7 @@ export default function Question({ questions }) {
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
   const currentAnswer = answers[currentQuestion.id];
   const priceRange = isPriceRangeQuestion
-    ? currentAnswer ?? getDefaultPriceRange(currentQuestion)
+    ? (currentAnswer ?? getDefaultPriceRange(currentQuestion))
     : null;
   const hasAnsweredCurrent =
     ((isCustomTextQuestion && currentAnswer?.trim().length > 0) ||
@@ -119,7 +170,10 @@ export default function Question({ questions }) {
       return currentQuestion.min;
     }
 
-    return Math.min(currentQuestion.max, Math.max(currentQuestion.min, numericValue));
+    return Math.min(
+      currentQuestion.max,
+      Math.max(currentQuestion.min, numericValue),
+    );
   }
 
   function handlePriceChange(field, value) {
@@ -149,22 +203,10 @@ export default function Question({ questions }) {
     });
   }
 
-  // async function findLaptops() {
-  //   try {
-  //     const response = await fetch("http://127.0.0.1:8000/api/laptops");
-  //     const data = await response.json();
-  //     console.log(data);
-  //     console.log("Is laptops an array?", Array.isArray(laptops));
-  //     setLaptops(data);
-  //   } catch (error) {
-  //     console.error("Error fetching questions:", error);
-  //   }
-  // }
-
-  async function findLaptops() {
+  async function findProducts() {
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/api/recommendations/laptops",
+        `http://127.0.0.1:8000/api/recommendations/${category}`,
         {
           method: "POST",
           headers: {
@@ -185,11 +227,11 @@ export default function Question({ questions }) {
       console.log("Is array?", Array.isArray(data));
 
       if (Array.isArray(data)) {
-        setLaptops(data);
+        setProducts(data);
       } else if (Array.isArray(data.recommendations)) {
-        setLaptops(data.recommendations);
+        setProducts(data.recommendations);
       } else {
-        setLaptops([]);
+        setProducts([]);
       }
     } catch (error) {
       console.error("Error sending data:", error);
@@ -310,13 +352,16 @@ export default function Question({ questions }) {
             <textarea
               value={currentAnswer ?? ""}
               maxLength={currentQuestion.max_length ?? 300}
-              placeholder={currentQuestion.placeholder ?? "Type your answer here"}
+              placeholder={
+                currentQuestion.placeholder ?? "Type your answer here"
+              }
               onChange={(event) => handleTextAnswerChange(event.target.value)}
               className="min-h-36 w-full resize-y rounded-xl border border-gray-300 px-4 py-4 text-black outline-none transition focus:border-blue-600"
             />
 
             <p className="text-right text-sm text-gray-500">
-              {(currentAnswer ?? "").length} / {currentQuestion.max_length ?? 300} characters
+              {(currentAnswer ?? "").length} /{" "}
+              {currentQuestion.max_length ?? 300} characters
             </p>
           </div>
         ) : (
@@ -373,10 +418,10 @@ export default function Question({ questions }) {
 
           {done && (
             <button
-              onClick={findLaptops}
+              onClick={findProducts}
               className="rounded-md border px-4 py-2 font-medium"
             >
-              Find Laptop
+              Find {categoryLabels[category] ?? "Product"}
             </button>
           )}
         </div>
@@ -400,57 +445,53 @@ export default function Question({ questions }) {
       )}
 
       <div className="w-full max-w-3xl space-y-4">
-        {Array.isArray(laptops) &&
-          laptops.map((laptop) => (
+        {Array.isArray(products) &&
+          products.map((product) => (
             <div
-              key={laptop.id}
+              key={`${category}-${product.id}`}
               className="rounded-lg border border-gray-300 bg-white p-4"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-semibold text-black">
-                    #{laptop.rank} — {laptop.brand} {laptop.model}
+                    #{product.rank} - {product.brand} {product.model}
                   </h2>
 
                   <p className="text-sm text-gray-600">
-                    Match score: {laptop.match_score}/100
+                    Match score: {product.match_score}/100
                   </p>
                 </div>
 
                 <p className="text-lg font-bold text-black">
-                  ${laptop.price} {laptop.currency}
+                  ${product.price} {product.currency}
                 </p>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 text-sm text-gray-700">
-                <p>OS: {laptop.operating_system}</p>
-                <p>Screen: {laptop.screen_size_label}</p>
-                <p>RAM: {laptop.ram_label}</p>
-                <p>
-                  Storage: {laptop.storage}GB {laptop.storage_type}
-                </p>
-                <p>Processor: {laptop.processor}</p>
-                <p>GPU: {laptop.gpu}</p>
+                {renderProductDetails(product, category)}
               </div>
 
               <div className="mt-3">
                 <p className="text-sm font-medium text-black">
                   Why this matches:
                 </p>
-                <p className="text-sm text-gray-700">{laptop.reason}</p>
+                <p className="text-sm text-gray-700">{product.reason}</p>
               </div>
 
               <div className="mt-2">
                 <p className="text-sm font-medium text-black">Tradeoff:</p>
-                <p className="text-sm text-gray-700">{laptop.tradeoff}</p>
+                <p className="text-sm text-gray-700">{product.tradeoff}</p>
               </div>
 
-              <div className="mt-2">
-                <p className="text-sm font-medium text-black">Best for:</p>
-                <p className="text-sm text-gray-700">
-                  {laptop.use_case.join(", ")}
-                </p>
-              </div>
+              {Array.isArray(product.use_case) &&
+                product.use_case.length > 0 && (
+                  <div className="mt-2">
+                    <p className="text-sm font-medium text-black">Best for:</p>
+                    <p className="text-sm text-gray-700">
+                      {product.use_case.join(", ")}
+                    </p>
+                  </div>
+                )}
             </div>
           ))}
       </div>

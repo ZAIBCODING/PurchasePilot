@@ -5,38 +5,16 @@ import Question from "./Questions";
 
 export default function Home() {
   const [questions, setQuestions] = useState([]);
+  const [category, setCategory] = useState("laptops");
 
-  async function fetchLaptopQuestions() {
+  async function fetchQuestions(nextCategory) {
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/api/questions/laptops",
+        `http://127.0.0.1:8000/api/questions/${nextCategory}`,
       );
       const data = await response.json();
       console.log(data);
-      setQuestions(data);
-    } catch (error) {
-      console.error("Error fetching questions:", error);
-    }
-  }
-
-  async function fetchKeyboardQuestions() {
-    try {
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/questions/keyboards",
-      );
-      const data = await response.json();
-      console.log(data);
-      setQuestions(data);
-    } catch (error) {
-      console.error("Error fetching questions:", error);
-    }
-  }
-
-  async function fetchMouseQuestions() {
-    try {
-      const response = await fetch("http://127.0.0.1:8000/api/questions/mice");
-      const data = await response.json();
-      console.log(data);
+      setCategory(nextCategory);
       setQuestions(data);
     } catch (error) {
       console.error("Error fetching questions:", error);
@@ -48,26 +26,30 @@ export default function Home() {
       <header>
         <p className="text-4xl font-bold text-red-500">GearPilot</p>
         <button
-          onClick={fetchLaptopQuestions}
+          onClick={() => fetchQuestions("laptops")}
           className="relative flex h-[50px] w-40 items-center justify-center overflow-hidden bg-gray-800 text-white shadow-2xl transition-all before:absolute before:h-0 before:w-0 before:rounded-full before:bg-orange-600 before:duration-500 before:ease-out hover:shadow-orange-600 hover:before:h-56 hover:before:w-56"
         >
           <span className="relative z-10">Find Laptop</span>
         </button>
         <button
-          onClick={fetchKeyboardQuestions}
+          onClick={() => fetchQuestions("keyboards")}
           className="relative flex h-[50px] w-40 items-center justify-center overflow-hidden bg-gray-800 text-white shadow-2xl transition-all before:absolute before:h-0 before:w-0 before:rounded-full before:bg-orange-600 before:duration-500 before:ease-out hover:shadow-orange-600 hover:before:h-56 hover:before:w-56"
         >
           <span className="relative z-10">Find Keyboard</span>
         </button>
         <button
-          onClick={fetchMouseQuestions}
+          onClick={() => fetchQuestions("mice")}
           className="relative flex h-[50px] w-40 items-center justify-center overflow-hidden bg-gray-800 text-white shadow-2xl transition-all before:absolute before:h-0 before:w-0 before:rounded-full before:bg-orange-600 before:duration-500 before:ease-out hover:shadow-orange-600 hover:before:h-56 hover:before:w-56"
         >
           <span className="relative z-10">Find Mouse</span>
         </button>
       </header>
 
-      <Question questions={questions}></Question>
+      <Question
+        key={category}
+        questions={questions}
+        category={category}
+      ></Question>
     </div>
   );
 }
