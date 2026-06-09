@@ -36,6 +36,39 @@ laptop_questions = [
         ]
     },
     {
+        "id": "resolution_preference",
+        "question": "What screen resolution do you prefer?",
+        "type": "single_choice",
+        "options": [
+            "1080p is fine",
+            "1440p or better preferred",
+            "4K preferred",
+            "No preference"
+        ]
+    },
+    {
+        "id": "touchscreen_preference",
+        "question": "Do you want a touchscreen?",
+        "type": "single_choice",
+        "options": [
+            "Yes",
+            "No",
+            "No preference"
+        ]
+    },
+    {
+        "id": "display_priority",
+        "question": "What matters more for the screen?",
+        "type": "single_choice",
+        "options": [
+            "Smooth motion for gaming",
+            "Accurate colors for creative work",
+            "A balanced screen for both",
+            "Basic screen is fine",
+            "No preference"
+        ]
+    },
+    {
         "id": "operating_system",
         "question": "Which operating system do you prefer?",
         "type": "single_choice",
@@ -97,6 +130,18 @@ laptop_questions = [
             "512GB preferred",
             "1TB or more",
             "Not sure"
+        ]
+    },
+    {
+        "id": "keyboard_preference",
+        "question": "What kind of laptop keyboard do you prefer?",
+        "type": "single_choice",
+        "options": [
+            "Comfortable typing is very important",
+            "Backlit keyboard preferred",
+            "Number pad preferred",
+            "Basic keyboard is fine",
+            "No preference"
         ]
     },
     {
