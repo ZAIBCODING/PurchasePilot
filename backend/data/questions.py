@@ -2,7 +2,7 @@ laptop_questions = [
     {
         "id": "main_use",
         "question": "What will you mostly use the laptop for?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "School",
             "Programming",
@@ -82,7 +82,7 @@ laptop_questions = [
     {
         "id": "brand_preference",
         "question": "Do you have a preferred laptop brand?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "Apple",
             "Dell",
@@ -150,7 +150,7 @@ laptop_questions = [
     {
         "id": "keyboard_preference",
         "question": "What kind of laptop keyboard do you prefer?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "Comfortable typing is very important",
             "Backlit keyboard preferred",
@@ -185,7 +185,7 @@ keyboard_questions = [
     {
         "id": "main_use",
         "question": "What will you mostly use the keyboard for?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "School",
             "Programming",
@@ -250,16 +250,6 @@ keyboard_questions = [
         ]
     },
     {
-        "id": "rgb",
-        "question": "Do you want RGB lighting?",
-        "type": "single_choice",
-        "options": [
-            "Yes",
-            "No",
-            "No preference"
-        ]
-    },
-    {
         "id": "portability",
         "question": "How important is portability?",
         "type": "single_choice",
@@ -272,7 +262,7 @@ keyboard_questions = [
     {
         "id": "brand_preference",
         "question": "Do you have a preferred keyboard brand?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "Logitech",
             "Razer",
@@ -281,6 +271,19 @@ keyboard_questions = [
             "Keychron",
             "HyperX",
             "ASUS",
+            "No preference"
+        ]
+    },
+    {
+        "id": "keyboard_features",
+        "question": "Which keyboard features matter to you?",
+        "type": "multi_choice",
+        "options": [
+            "RGB lighting",
+            "Backlit keys",
+            "Number pad",
+            "Media controls",
+            "Hot-swappable switches",
             "No preference"
         ]
     },
@@ -309,7 +312,7 @@ mouse_questions = [
     {
         "id": "main_use",
         "question": "What will you mostly use the mouse for?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "School",
             "Programming",
@@ -398,7 +401,7 @@ mouse_questions = [
     {
         "id": "brand_preference",
         "question": "Do you have a preferred mouse brand?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "Logitech",
             "Razer",
@@ -407,6 +410,19 @@ mouse_questions = [
             "Glorious",
             "HyperX",
             "ASUS",
+            "No preference"
+        ]
+    },
+    {
+        "id": "mouse_features",
+        "question": "Which mouse features matter to you?",
+        "type": "multi_choice",
+        "options": [
+            "Extra side buttons",
+            "Quiet clicks",
+            "Horizontal scroll",
+            "Adjustable DPI",
+            "Rechargeable battery",
             "No preference"
         ]
     },
@@ -435,7 +451,7 @@ monitor_questions = [
     {
         "id": "main_use",
         "question": "What will you mostly use the monitor for?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "School",
             "Programming",
@@ -519,7 +535,7 @@ monitor_questions = [
     {
         "id": "connectivity",
         "question": "What connection features matter to you?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "HDMI is enough",
             "DisplayPort preferred",
@@ -542,7 +558,7 @@ monitor_questions = [
     {
         "id": "brand_preference",
         "question": "Do you have a preferred monitor brand?",
-        "type": "single_choice",
+        "type": "multi_choice",
         "options": [
             "Dell",
             "LG",

@@ -13,6 +13,7 @@ const categoryLabels = {
   laptops: "Laptop",
   keyboards: "Keyboard",
   mice: "Mouse",
+  monitors: "Monitor",
 };
 
 function renderProductDetails(product, category) {
@@ -57,6 +58,51 @@ function renderProductDetails(product, category) {
     );
   }
 
+  if (category === "monitors") {
+    return (
+      <>
+        <p>Screen: {product.screen_size_label}</p>
+        <p>Resolution: {product.resolution_tier ?? product.resolution}</p>
+        <p>Refresh rate: {product.refresh_rate}Hz</p>
+        <p>Panel: {product.panel_type}</p>
+        <p>Curved: {product.curved ? "Yes" : "No"}</p>
+        <p>Connections: {product.connectivity?.join(", ")}</p>
+        <p>Adjustability: {product.adjustability}</p>
+      </>
+    );
+  }
+
+  return null;
+}
+
+function getConfidenceLabel(matchScore) {
+  if (matchScore >= 85) {
+    return "High confidence: strong match with complete specs";
+  }
+
+  if (matchScore >= 70) {
+    return "Medium confidence: good match, some missing data";
+  }
+
+  return "Low confidence: close match, but missing key requirements";
+}
+
+function renderDetailsParagraphs(details) {
+  if (Array.isArray(details)) {
+    return details.map((paragraph, index) => (
+      <p key={`${index}-${paragraph.slice(0, 20)}`}>{paragraph}</p>
+    ));
+  }
+
+  if (typeof details === "string") {
+    return details
+      .split(/\n\s*\n/)
+      .filter(Boolean)
+      .map((paragraph, index) => (
+        <p key={`${index}-${paragraph.slice(0, 20)}`}>{paragraph}</p>
+      ));
+  }
+
   return null;
 }
 
@@ -66,10 +112,15 @@ export default function Question({ questions, category = "laptops" }) {
   const [done, setDone] = useState(false);
   const [products, setProducts] = useState([]);
   const [showCustomTextHelp, setShowCustomTextHelp] = useState(false);
+  const [expandedProductIds, setExpandedProductIds] = useState({});
+  const [productDetails, setProductDetails] = useState({});
+  const [loadingProductDetails, setLoadingProductDetails] = useState({});
+  const [productDetailErrors, setProductDetailErrors] = useState({});
 
   const currentQuestion = questions[currentQuestionIndex];
   const isPriceRangeQuestion = currentQuestion?.type === "price_range";
   const isCustomTextQuestion = currentQuestion?.type === "custom_text";
+  const isMultiChoiceQuestion = currentQuestion?.type === "multi_choice";
 
   if (questions.length === 0) {
     return <p>No questions loaded yet.</p>;
@@ -83,7 +134,11 @@ export default function Question({ questions, category = "laptops" }) {
     : null;
   const hasAnsweredCurrent =
     ((isCustomTextQuestion && currentAnswer?.trim().length > 0) ||
+      (isMultiChoiceQuestion &&
+        Array.isArray(currentAnswer) &&
+        currentAnswer.length > 0) ||
       (!isCustomTextQuestion &&
+        !isMultiChoiceQuestion &&
         (currentAnswer !== undefined || isPriceRangeQuestion))) &&
     (!isPriceRangeQuestion ||
       (Number.isFinite(priceRange.min) &&
@@ -145,6 +200,37 @@ export default function Question({ questions, category = "laptops" }) {
 
   function handleOptionClick(option) {
     console.log("Selected option:", option);
+
+    if (isMultiChoiceQuestion) {
+      setAnswers((previousAnswers) => {
+        const previousSelections = Array.isArray(previousAnswers[currentQuestion.id])
+          ? previousAnswers[currentQuestion.id]
+          : [];
+
+        if (option === "No preference") {
+          return {
+            ...previousAnswers,
+            [currentQuestion.id]: ["No preference"],
+          };
+        }
+
+        const selectionsWithoutNoPreference = previousSelections.filter(
+          (selection) => selection !== "No preference",
+        );
+        const hasSelectedOption =
+          selectionsWithoutNoPreference.includes(option);
+        const nextSelections = hasSelectedOption
+          ? selectionsWithoutNoPreference.filter((selection) => selection !== option)
+          : [...selectionsWithoutNoPreference, option];
+
+        return {
+          ...previousAnswers,
+          [currentQuestion.id]: nextSelections,
+        };
+      });
+
+      return;
+    }
 
     const updatedAnswers = {
       ...answers,
@@ -233,8 +319,76 @@ export default function Question({ questions, category = "laptops" }) {
       } else {
         setProducts([]);
       }
+
+      setExpandedProductIds({});
+      setProductDetails({});
+      setLoadingProductDetails({});
+      setProductDetailErrors({});
     } catch (error) {
       console.error("Error sending data:", error);
+    }
+  }
+
+  async function fetchProductDetails(product, productKey) {
+    setLoadingProductDetails((previous) => ({
+      ...previous,
+      [productKey]: true,
+    }));
+    setProductDetailErrors((previous) => ({
+      ...previous,
+      [productKey]: "",
+    }));
+
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/recommendations/${category}/details`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            answers,
+            product,
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("Details request failed");
+      }
+
+      const data = await response.json();
+
+      setProductDetails((previous) => ({
+        ...previous,
+        [productKey]: data.details ?? "",
+      }));
+    } catch (error) {
+      console.error("Error fetching product details:", error);
+      setProductDetailErrors((previous) => ({
+        ...previous,
+        [productKey]: "More details could not be loaded right now.",
+      }));
+    } finally {
+      setLoadingProductDetails((previous) => ({
+        ...previous,
+        [productKey]: false,
+      }));
+    }
+  }
+
+  function toggleProductDetails(product) {
+    const productKey = `${category}-${product.id}`;
+    const shouldExpand = !expandedProductIds[productKey];
+
+    setExpandedProductIds((previous) => ({
+      ...previous,
+      [productKey]: shouldExpand,
+    }));
+
+    if (shouldExpand && !productDetails[productKey]) {
+      fetchProductDetails(product, productKey);
     }
   }
 
@@ -371,6 +525,9 @@ export default function Question({ questions, category = "laptops" }) {
                 key={option}
                 onClick={() => handleOptionClick(option)}
                 className={`rounded border-2 px-4 py-3 text-left text-black transition duration-150 hover:bg-gray-100 active:scale-95 ${
+                  (isMultiChoiceQuestion &&
+                    Array.isArray(currentAnswer) &&
+                    currentAnswer.includes(option)) ||
                   currentAnswer === option
                     ? "border-blue-600 bg-blue-50"
                     : "border-black bg-white"
@@ -435,7 +592,9 @@ export default function Question({ questions, category = "laptops" }) {
             <div key={questionId} className="flex gap-2">
               <span className="font-medium">{questionId}:</span>
               <span>
-                {typeof answer === "object"
+                {Array.isArray(answer)
+                  ? answer.join(", ")
+                  : typeof answer === "object"
                   ? `${answer.min} - ${answer.max}`
                   : answer}
               </span>
@@ -446,54 +605,96 @@ export default function Question({ questions, category = "laptops" }) {
 
       <div className="w-full max-w-3xl space-y-4">
         {Array.isArray(products) &&
-          products.map((product) => (
-            <div
-              key={`${category}-${product.id}`}
-              className="rounded-lg border border-gray-300 bg-white p-4"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-black">
-                    #{product.rank} - {product.brand} {product.model}
-                  </h2>
+          products.map((product) => {
+            const productKey = `${category}-${product.id}`;
+            const isExpanded = expandedProductIds[productKey];
+            const isLoadingDetails = loadingProductDetails[productKey];
+            const detailError = productDetailErrors[productKey];
 
-                  <p className="text-sm text-gray-600">
-                    Match score: {product.match_score}/100
+            return (
+              <div
+                key={productKey}
+                className="rounded-lg border border-gray-300 bg-white p-4"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-semibold text-black">
+                      #{product.rank} - {product.brand} {product.model}
+                    </h2>
+
+                    <p className="text-sm text-gray-600">
+                      Match score: {product.match_score}/100
+                    </p>
+
+                    <button
+                      type="button"
+                      className="mt-2 rounded-md border border-gray-300 px-3 py-1 text-left text-xs font-medium text-gray-700"
+                    >
+                      {getConfidenceLabel(product.match_score)}
+                    </button>
+                  </div>
+
+                  <p className="text-lg font-bold text-black">
+                    ${product.price} {product.currency}
                   </p>
                 </div>
 
-                <p className="text-lg font-bold text-black">
-                  ${product.price} {product.currency}
-                </p>
-              </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-sm text-gray-700">
+                  {renderProductDetails(product, category)}
+                </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2 text-sm text-gray-700">
-                {renderProductDetails(product, category)}
-              </div>
+                <div className="mt-3">
+                  <p className="text-sm font-medium text-black">
+                    Why this matches:
+                  </p>
+                  <p className="text-sm text-gray-700">{product.reason}</p>
+                </div>
 
-              <div className="mt-3">
-                <p className="text-sm font-medium text-black">
-                  Why this matches:
-                </p>
-                <p className="text-sm text-gray-700">{product.reason}</p>
-              </div>
+                <div className="mt-2">
+                  <p className="text-sm font-medium text-black">Tradeoff:</p>
+                  <p className="text-sm text-gray-700">{product.tradeoff}</p>
+                </div>
 
-              <div className="mt-2">
-                <p className="text-sm font-medium text-black">Tradeoff:</p>
-                <p className="text-sm text-gray-700">{product.tradeoff}</p>
-              </div>
+                {Array.isArray(product.use_case) &&
+                  product.use_case.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-sm font-medium text-black">
+                        Best for:
+                      </p>
+                      <p className="text-sm text-gray-700">
+                        {product.use_case.join(", ")}
+                      </p>
+                    </div>
+                  )}
 
-              {Array.isArray(product.use_case) &&
-                product.use_case.length > 0 && (
-                  <div className="mt-2">
-                    <p className="text-sm font-medium text-black">Best for:</p>
-                    <p className="text-sm text-gray-700">
-                      {product.use_case.join(", ")}
-                    </p>
+                <button
+                  type="button"
+                  onClick={() => toggleProductDetails(product)}
+                  className="mt-4 flex w-full items-center justify-between rounded-md border border-gray-300 px-3 py-2 text-left text-sm font-medium text-black"
+                  aria-expanded={isExpanded}
+                >
+                  <span>More details</span>
+                  <span>{isExpanded ? "v" : ">"}</span>
+                </button>
+
+                {isExpanded && (
+                  <div className="mt-3 space-y-4 rounded-md border border-gray-200 bg-gray-50 p-4 text-sm leading-relaxed text-gray-700">
+                    {isLoadingDetails && <p>Loading more details...</p>}
+
+                    {!isLoadingDetails && detailError && (
+                      <p className="text-red-600">{detailError}</p>
+                    )}
+
+                    {!isLoadingDetails &&
+                      !detailError &&
+                      productDetails[productKey] && (
+                        <>{renderDetailsParagraphs(productDetails[productKey])}</>
+                      )}
                   </div>
                 )}
-            </div>
-          ))}
+              </div>
+            );
+          })}
       </div>
     </div>
   );
