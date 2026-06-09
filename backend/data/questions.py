@@ -80,6 +80,21 @@ laptop_questions = [
         ]
     },
     {
+        "id": "brand_preference",
+        "question": "Do you have a preferred laptop brand?",
+        "type": "single_choice",
+        "options": [
+            "Apple",
+            "Dell",
+            "HP",
+            "Lenovo",
+            "ASUS",
+            "Acer",
+            "Microsoft Surface",
+            "No preference"
+        ]
+    },
+    {
         "id": "gaming",
         "question": "Will you use it for gaming?",
         "type": "single_choice",
@@ -255,6 +270,21 @@ keyboard_questions = [
         ]
     },
     {
+        "id": "brand_preference",
+        "question": "Do you have a preferred keyboard brand?",
+        "type": "single_choice",
+        "options": [
+            "Logitech",
+            "Razer",
+            "Corsair",
+            "SteelSeries",
+            "Keychron",
+            "HyperX",
+            "ASUS",
+            "No preference"
+        ]
+    },
+    {
         "id": "specific_requirements",
         "question": "Do you have any specific requirements or preferences not covered by the previous questions?",
         "type": "custom_text",
@@ -366,6 +396,21 @@ mouse_questions = [
         ]
     },
     {
+        "id": "brand_preference",
+        "question": "Do you have a preferred mouse brand?",
+        "type": "single_choice",
+        "options": [
+            "Logitech",
+            "Razer",
+            "Corsair",
+            "SteelSeries",
+            "Glorious",
+            "HyperX",
+            "ASUS",
+            "No preference"
+        ]
+    },
+    {
         "id": "specific_requirements",
         "question": "Do you have any specific requirements or preferences not covered by the previous questions?",
         "type": "custom_text",
@@ -382,6 +427,151 @@ mouse_questions = [
         "step": 10,
         "default_min": 30,
         "default_max": 150,
+        "currency": "CAD"
+    }
+]
+
+monitor_questions = [
+    {
+        "id": "main_use",
+        "question": "What will you mostly use the monitor for?",
+        "type": "single_choice",
+        "options": [
+            "School",
+            "Programming",
+            "Business/office work",
+            "Gaming",
+            "Content creation",
+            "General everyday use"
+        ]
+    },
+    {
+        "id": "screen_size",
+        "question": "What monitor size do you prefer?",
+        "type": "single_choice",
+        "options": [
+            "24 inch",
+            "27 inch",
+            "32 inch",
+            "34 inch ultrawide",
+            "No preference"
+        ]
+    },
+    {
+        "id": "resolution_preference",
+        "question": "What resolution do you prefer?",
+        "type": "single_choice",
+        "options": [
+            "1080p is fine",
+            "1440p preferred",
+            "4K preferred",
+            "Ultrawide resolution preferred",
+            "No preference"
+        ]
+    },
+    {
+        "id": "refresh_rate_preference",
+        "question": "What refresh rate do you want?",
+        "type": "single_choice",
+        "options": [
+            "60Hz is fine",
+            "100Hz or higher preferred",
+            "144Hz or higher for gaming",
+            "240Hz or higher for competitive gaming",
+            "No preference"
+        ]
+    },
+    {
+        "id": "display_priority",
+        "question": "What matters most for the display?",
+        "type": "single_choice",
+        "options": [
+            "Smooth motion for gaming",
+            "Accurate colors for creative work",
+            "Sharp text and productivity",
+            "A balanced screen for everything",
+            "Basic screen is fine"
+        ]
+    },
+    {
+        "id": "panel_type_preference",
+        "question": "Do you have a preferred panel type?",
+        "type": "single_choice",
+        "options": [
+            "IPS preferred",
+            "OLED preferred",
+            "VA preferred",
+            "Mini-LED preferred",
+            "No preference"
+        ]
+    },
+    {
+        "id": "curved_screen",
+        "question": "Do you want a curved monitor?",
+        "type": "single_choice",
+        "options": [
+            "Yes",
+            "No",
+            "Only if it is ultrawide",
+            "No preference"
+        ]
+    },
+    {
+        "id": "connectivity",
+        "question": "What connection features matter to you?",
+        "type": "single_choice",
+        "options": [
+            "HDMI is enough",
+            "DisplayPort preferred",
+            "USB-C preferred",
+            "USB-C with laptop charging preferred",
+            "No preference"
+        ]
+    },
+    {
+        "id": "adjustability",
+        "question": "How important is stand adjustability?",
+        "type": "single_choice",
+        "options": [
+            "Very important",
+            "Somewhat important",
+            "Not important",
+            "No preference"
+        ]
+    },
+    {
+        "id": "brand_preference",
+        "question": "Do you have a preferred monitor brand?",
+        "type": "single_choice",
+        "options": [
+            "Dell",
+            "LG",
+            "Samsung",
+            "ASUS",
+            "Acer",
+            "BenQ",
+            "MSI",
+            "Gigabyte",
+            "No preference"
+        ]
+    },
+    {
+        "id": "specific_requirements",
+        "question": "Do you have any specific requirements or preferences not covered by the previous questions?",
+        "type": "custom_text",
+        "label": "Custom answer question",
+        "placeholder": "Type your answer here",
+        "max_length": 300
+    },
+    {
+        "id": "price_range",
+        "question": "What price range are you looking for?",
+        "type": "price_range",
+        "min": 0,
+        "max": 2000,
+        "step": 25,
+        "default_min": 150,
+        "default_max": 600,
         "currency": "CAD"
     }
 ]
