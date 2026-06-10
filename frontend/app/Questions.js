@@ -111,6 +111,7 @@ export default function Question({ questions, category = "laptops" }) {
   const [answers, setAnswers] = useState({});
   const [done, setDone] = useState(false);
   const [products, setProducts] = useState([]);
+  const [editingAnswerId, setEditingAnswerId] = useState(null);
   const [showCustomTextHelp, setShowCustomTextHelp] = useState(false);
   const [expandedProductIds, setExpandedProductIds] = useState({});
   const [productDetails, setProductDetails] = useState({});
@@ -153,6 +154,33 @@ export default function Question({ questions, category = "laptops" }) {
 
   const disabledButtonClass =
     "border-gray-300 text-gray-400 opacity-50 cursor-not-allowed";
+
+  function formatAnswer(answer) {
+    if (Array.isArray(answer)) {
+      return answer.length > 0 ? answer.join(", ") : "Skipped";
+    }
+
+    if (answer && typeof answer === "object") {
+      return `${answer.min} - ${answer.max}`;
+    }
+
+    return answer || "Skipped";
+  }
+
+  function clearProductDetailState() {
+    setExpandedProductIds({});
+    setProductDetails({});
+    setLoadingProductDetails({});
+    setProductDetailErrors({});
+  }
+
+  function saveEditedAnswer(question, nextAnswer) {
+    setAnswers((previousAnswers) => ({
+      ...previousAnswers,
+      [question.id]: nextAnswer,
+    }));
+    clearProductDetailState();
+  }
 
   function nextQuestion() {
     if (!hasAnsweredCurrent || done) return;
@@ -320,10 +348,7 @@ export default function Question({ questions, category = "laptops" }) {
         setProducts([]);
       }
 
-      setExpandedProductIds({});
-      setProductDetails({});
-      setLoadingProductDetails({});
-      setProductDetailErrors({});
+      clearProductDetailState();
     } catch (error) {
       console.error("Error sending data:", error);
     }
@@ -390,6 +415,155 @@ export default function Question({ questions, category = "laptops" }) {
     if (shouldExpand && !productDetails[productKey]) {
       fetchProductDetails(product, productKey);
     }
+  }
+
+  function handleSummaryOptionClick(question, option) {
+    const currentSummaryAnswer = answers[question.id];
+
+    if (question.type === "multi_choice") {
+      const currentSelections = Array.isArray(currentSummaryAnswer)
+        ? currentSummaryAnswer
+        : [];
+
+      if (option === "No preference") {
+        saveEditedAnswer(question, ["No preference"]);
+        return;
+      }
+
+      const selectionsWithoutNoPreference = currentSelections.filter(
+        (selection) => selection !== "No preference",
+      );
+      const nextSelections = selectionsWithoutNoPreference.includes(option)
+        ? selectionsWithoutNoPreference.filter((selection) => selection !== option)
+        : [...selectionsWithoutNoPreference, option];
+
+      saveEditedAnswer(question, nextSelections);
+      return;
+    }
+
+    saveEditedAnswer(question, option);
+  }
+
+  function handleSummaryTextChange(question, value) {
+    saveEditedAnswer(question, value.slice(0, question.max_length ?? 300));
+  }
+
+  function clampSummaryPriceValue(question, value) {
+    const numericValue = Number(value);
+
+    if (!Number.isFinite(numericValue)) {
+      return question.min;
+    }
+
+    return Math.min(question.max, Math.max(question.min, numericValue));
+  }
+
+  function handleSummaryPriceChange(question, field, value) {
+    const nextValue = clampSummaryPriceValue(question, value);
+    const currentRange = answers[question.id] ?? getDefaultPriceRange(question);
+
+    if (field === "min") {
+      saveEditedAnswer(question, {
+        min: Math.min(nextValue, currentRange.max),
+        max: currentRange.max,
+      });
+      return;
+    }
+
+    saveEditedAnswer(question, {
+      min: currentRange.min,
+      max: Math.max(nextValue, currentRange.min),
+    });
+  }
+
+  function renderAnswerEditor(question) {
+    const answer = answers[question.id];
+
+    if (question.type === "price_range") {
+      const summaryPriceRange = answer ?? getDefaultPriceRange(question);
+
+      return (
+        <div className="mt-3 space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-sm font-medium text-gray-700">
+              Minimum
+              <input
+                type="number"
+                min={question.min}
+                max={summaryPriceRange.max}
+                step={question.step}
+                value={summaryPriceRange.min}
+                onChange={(event) =>
+                  handleSummaryPriceChange(question, "min", event.target.value)
+                }
+                className="w-full rounded border border-gray-300 px-3 py-2 text-black"
+              />
+            </label>
+
+            <label className="space-y-1 text-sm font-medium text-gray-700">
+              Maximum
+              <input
+                type="number"
+                min={summaryPriceRange.min}
+                max={question.max}
+                step={question.step}
+                value={summaryPriceRange.max}
+                onChange={(event) =>
+                  handleSummaryPriceChange(question, "max", event.target.value)
+                }
+                className="w-full rounded border border-gray-300 px-3 py-2 text-black"
+              />
+            </label>
+          </div>
+        </div>
+      );
+    }
+
+    if (question.type === "custom_text") {
+      return (
+        <div className="mt-3 space-y-2">
+          <textarea
+            value={answer ?? ""}
+            maxLength={question.max_length ?? 300}
+            placeholder={question.placeholder ?? "Type your answer here"}
+            onChange={(event) =>
+              handleSummaryTextChange(question, event.target.value)
+            }
+            className="min-h-28 w-full resize-y rounded border border-gray-300 px-3 py-2 text-black"
+          />
+          <p className="text-right text-xs text-gray-500">
+            {(answer ?? "").length} / {question.max_length ?? 300} characters
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {question.options.map((option) => {
+          const isSelected =
+            (question.type === "multi_choice" &&
+              Array.isArray(answer) &&
+              answer.includes(option)) ||
+            answer === option;
+
+          return (
+            <button
+              key={option}
+              type="button"
+              onClick={() => handleSummaryOptionClick(question, option)}
+              className={`rounded border px-3 py-2 text-left text-sm transition ${
+                isSelected
+                  ? "border-blue-600 bg-blue-50 text-black"
+                  : "border-gray-300 bg-white text-black hover:bg-gray-50"
+              }`}
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+    );
   }
 
   return (
@@ -578,7 +752,9 @@ export default function Question({ questions, category = "laptops" }) {
               onClick={findProducts}
               className="rounded-md border px-4 py-2 font-medium"
             >
-              Find {categoryLabels[category] ?? "Product"}
+              {products.length > 0
+                ? "Update Results"
+                : `Find ${categoryLabels[category] ?? "Product"}`}
             </button>
           )}
         </div>
@@ -586,20 +762,55 @@ export default function Question({ questions, category = "laptops" }) {
 
       {Object.keys(answers).length > 0 && (
         <div className="mt-6 space-y-2 rounded-xl border p-4">
-          <p className="font-medium">Your answers:</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-medium">Your answers:</p>
+            {products.length > 0 && (
+              <button
+                type="button"
+                onClick={findProducts}
+                className="rounded-md border border-blue-600 px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
+              >
+                Update Results
+              </button>
+            )}
+          </div>
 
-          {Object.entries(answers).map(([questionId, answer]) => (
-            <div key={questionId} className="flex gap-2">
-              <span className="font-medium">{questionId}:</span>
-              <span>
-                {Array.isArray(answer)
-                  ? answer.join(", ")
-                  : typeof answer === "object"
-                  ? `${answer.min} - ${answer.max}`
-                  : answer}
-              </span>
-            </div>
-          ))}
+          <div className="space-y-3">
+            {questions.map((question) => {
+              const answer = answers[question.id];
+              const isEditing = editingAnswerId === question.id;
+
+              return (
+                <div
+                  key={question.id}
+                  className="rounded-md border border-gray-200 p-3"
+                >
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-black">
+                        {question.question}
+                      </p>
+                      <p className="mt-1 text-sm text-gray-700">
+                        {formatAnswer(answer)}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingAnswerId(isEditing ? null : question.id)
+                      }
+                      className="rounded-md border border-gray-300 px-3 py-1 text-sm font-medium text-black"
+                    >
+                      {isEditing ? "Done" : "Edit"}
+                    </button>
+                  </div>
+
+                  {isEditing && renderAnswerEditor(question)}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
