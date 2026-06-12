@@ -12,15 +12,12 @@ export default function Home() {
   const router = useRouter();
 
   const categoryButtonClass =
-    "rounded-xl relative flex h-[56px] w-44 items-center justify-center overflow-hidden bg-gradient-to-r from-sky-500/85 to-indigo-500/85 text-white font-medium shadow-xl shadow-blue-300/40 transition-all duration-300 before:absolute before:h-0 before:w-0 before:rounded-full before:bg-white/20 before:duration-[800ms] before:ease-out hover:scale-105 hover:shadow-blue-400/60 hover:before:h-56 hover:before:w-56";
-
-  const searchButtonClass =
-    "absolute right-3 top-1/2 -translate-y-1/2 h-12 w-40 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-base font-medium whitespace-nowrap shadow-lg shadow-blue-300/40 transition-all duration-300 hover:scale-[1.03] hover:shadow-blue-400/60";
+    "rounded-xl relative flex h-[56px] w-44 items-center justify-center overflow-hidden bg-gradient-to-r from-sky-500/85 to-indigo-500/85 text-white text-sm font-semibold tracking-wide shadow-xl shadow-blue-300/40 transition-all duration-300 before:absolute before:h-0 before:w-0 before:rounded-full before:bg-white/20 before:duration-[800ms] before:ease-out hover:scale-105 hover:shadow-blue-400/60 hover:before:h-56 hover:before:w-56 transition-transform duration-150 ease-in-out hover:scale-105 active:scale-95 focus:outline-none";
 
   const handleSearch = (e) => {
     e.preventDefault();
 
-    const words = query.toLowerCase().split(" ");
+    const words = query.trim().toLowerCase().split(/\s+/);
     let category = null;
 
     for (const word of words) {
@@ -73,23 +70,23 @@ export default function Home() {
       {
         color: "#ffffff",
         glow1: "rgba(255, 255, 255, 1)",
-        glow2: "rgba(125, 211, 252, 0.95)", // cyan
-        glow3: "rgba(139, 92, 246, 0.9)", // purple
+        glow2: "rgba(125, 211, 252, 0.95)",
+        glow3: "rgba(139, 92, 246, 0.9)",
       },
       {
-        color: "#67e8f9", // cyan
+        color: "#67e8f9",
         glow1: "rgba(255, 255, 255, 1)",
         glow2: "rgba(103, 232, 249, 1)",
         glow3: "rgba(59, 130, 246, 0.9)",
       },
       {
-        color: "#93c5fd", // blue
+        color: "#93c5fd",
         glow1: "rgba(255, 255, 255, 1)",
         glow2: "rgba(147, 197, 253, 1)",
         glow3: "rgba(59, 130, 246, 0.95)",
       },
       {
-        color: "#c4b5fd", // purple
+        color: "#c4b5fd",
         glow1: "rgba(255, 255, 255, 1)",
         glow2: "rgba(196, 181, 253, 1)",
         glow3: "rgba(139, 92, 246, 0.95)",
@@ -114,51 +111,59 @@ export default function Home() {
   }
 
   return (
-    <div>
-      <header>
-        <div className="text-center mt-10">
-          <h1 className="text-6xl font-black tracking-wide">
+    <main className="min-h-screen bg-white text-gray-900">
+      <header className="px-4">
+        <div className="mt-14 text-center">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.35em] text-blue-500">
+            AI Product Finder
+          </p>
+
+          <h1 className="text-6xl font-black tracking-tight">
             <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 bg-clip-text text-transparent drop-shadow-lg">
               PurchasePilot
             </span>
           </h1>
-          <p className="mb-20 bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 bg-clip-text text-transparent drop-shadow-lg">
+
+          <p className="mt-4 mb-16 text-lg font-medium tracking-wide text-gray-500">
             Find the best products faster
           </p>
         </div>
 
-        <div className="flex justify-center gap-4">
+        <div className="flex flex-wrap justify-center gap-4">
           <button
             onClick={() => router.push("/find/laptops")}
             className={categoryButtonClass}
           >
             <span className="relative z-10">Find Laptops</span>
           </button>
+
           <button
-            onClick={() => router.push(`/find/${"keyboards"}`)}
+            onClick={() => router.push("/find/keyboards")}
             className={categoryButtonClass}
           >
-            <span className="relative z-10">Find Keyboard</span>
+            <span className="relative z-10">Find Keyboards</span>
           </button>
+
           <button
-            onClick={() => router.push(`/find/${"mice"}`)}
+            onClick={() => router.push("/find/mice")}
             className={categoryButtonClass}
           >
-            <span className="relative z-10">Find Mouse</span>
+            <span className="relative z-10">Find Mice</span>
           </button>
+
           <button
-            onClick={() => router.push(`/find/${"monitors"}`)}
+            onClick={() => router.push("/find/monitors")}
             className={categoryButtonClass}
           >
             <span className="relative z-10">Find Monitors</span>
           </button>
         </div>
 
-        <form onSubmit={handleSearch} className="max-w-2xl mx-auto mt-10 px-4">
+        <form onSubmit={handleSearch} className="mx-auto mt-12 max-w-2xl px-4">
           <div className="relative flex items-center">
-            <div className="absolute left-5 pointer-events-none">
+            <div className="pointer-events-none absolute left-5 top-1/2 z-20 -translate-y-1/2">
               <svg
-                className="w-6 h-6 text-gray-400"
+                className="h-6 w-6 text-gray-400 transition-colors duration-300"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -176,8 +181,8 @@ export default function Home() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ex: 4K Gaming Laptop"
-              className="w-full h-16 pl-16 pr-48 text-lg text-gray-900 bg-white border border-gray-300 rounded-2xl shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              placeholder="Ex: 4K gaming laptop"
+              className="h-16 w-full rounded-2xl border border-gray-300 bg-white pl-16 pr-56 text-lg font-medium tracking-wide text-gray-800 shadow-md transition-all duration-500 ease-in-out hover:scale-[1.03] hover:shadow-violet-400/60 active:scale-95 focus:outline-none disabled:opacity-80"
             />
 
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -207,8 +212,10 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={isDiscovering}
-                className="relative h-12 w-44 rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 text-white text-base font-semibold whitespace-nowrap shadow-lg shadow-blue-300/50 transition-all duration-300 hover:scale-[1.03] hover:shadow-violet-400/60 disabled:opacity-80 flex items-center justify-center gap-2 overflow-hidden"
+                className="relative flex h-12 w-44 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 text-sm font-bold tracking-wide text-white shadow-lg shadow-blue-300/50 transition-all duration-500 ease-in-out hover:scale-[1.03] hover:shadow-violet-400/60 active:scale-95 focus:outline-none disabled:opacity-80"
               >
+                <Sparkles size={18} className="relative z-10" />
+
                 <span className="relative z-10">
                   {isDiscovering ? "Finding..." : "Find Best Match"}
                 </span>
@@ -217,6 +224,6 @@ export default function Home() {
           </div>
         </form>
       </header>
-    </div>
+    </main>
   );
 }

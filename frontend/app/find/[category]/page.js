@@ -9,10 +9,13 @@ export default function ProductFinderPage() {
   const category = params.category;
 
   const [questions, setQuestions] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchQuestions() {
       try {
+        setLoading(true);
+
         const response = await fetch(
           `http://127.0.0.1:8000/api/questions/${category}`,
         );
@@ -21,11 +24,23 @@ export default function ProductFinderPage() {
         setQuestions(data);
       } catch (error) {
         console.error("Error fetching questions:", error);
+      } finally {
+        setLoading(false);
       }
     }
 
-    fetchQuestions();
+    if (category) {
+      fetchQuestions();
+    }
   }, [category]);
+
+  if (loading) {
+    return <p className="text-center mt-10">Loading questions...</p>;
+  }
+
+  if (!questions.length) {
+    return <p className="text-center mt-10">No questions found.</p>;
+  }
 
   return (
     <div>
