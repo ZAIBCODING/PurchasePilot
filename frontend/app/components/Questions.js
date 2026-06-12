@@ -231,7 +231,9 @@ export default function Question({ questions, category = "laptops" }) {
 
     if (isMultiChoiceQuestion) {
       setAnswers((previousAnswers) => {
-        const previousSelections = Array.isArray(previousAnswers[currentQuestion.id])
+        const previousSelections = Array.isArray(
+          previousAnswers[currentQuestion.id],
+        )
           ? previousAnswers[currentQuestion.id]
           : [];
 
@@ -248,7 +250,9 @@ export default function Question({ questions, category = "laptops" }) {
         const hasSelectedOption =
           selectionsWithoutNoPreference.includes(option);
         const nextSelections = hasSelectedOption
-          ? selectionsWithoutNoPreference.filter((selection) => selection !== option)
+          ? selectionsWithoutNoPreference.filter(
+              (selection) => selection !== option,
+            )
           : [...selectionsWithoutNoPreference, option];
 
         return {
@@ -434,7 +438,9 @@ export default function Question({ questions, category = "laptops" }) {
         (selection) => selection !== "No preference",
       );
       const nextSelections = selectionsWithoutNoPreference.includes(option)
-        ? selectionsWithoutNoPreference.filter((selection) => selection !== option)
+        ? selectionsWithoutNoPreference.filter(
+            (selection) => selection !== option,
+          )
         : [...selectionsWithoutNoPreference, option];
 
       saveEditedAnswer(question, nextSelections);
@@ -899,7 +905,9 @@ export default function Question({ questions, category = "laptops" }) {
                     {!isLoadingDetails &&
                       !detailError &&
                       productDetails[productKey] && (
-                        <>{renderDetailsParagraphs(productDetails[productKey])}</>
+                        <>
+                          {renderDetailsParagraphs(productDetails[productKey])}
+                        </>
                       )}
                   </div>
                 )}

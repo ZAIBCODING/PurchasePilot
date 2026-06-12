@@ -1,0 +1,7 @@
+1. Homepage category/search navigation
+2. Preset routes like /questions/laptops?preset=gaming
+3. SEO pages using those presets
+4. Save result sessions to database
+5. Shareable /results/[token] pages
+6. Email results
+7. Add Amazon/Best Buy links when retailer data exists
