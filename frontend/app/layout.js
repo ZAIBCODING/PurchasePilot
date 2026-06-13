@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "GearPilot",
+  title: "PurchasePilot",
   description: "Find the right tech product faster",
 };
 

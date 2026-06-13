@@ -19,6 +19,10 @@
   }
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -67,4 +71,81 @@ body {
     0 0 6px var(--glow-1),
     0 0 14px var(--glow-2),
     0 0 26px var(--glow-3);
+}
+
+@keyframes ambientSparkleFloat {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(0px) translateX(0px) scale(1);
+  }
+
+  25% {
+    opacity: 0.65;
+    transform: translateY(-6px) translateX(4px) scale(1.1);
+  }
+
+  50% {
+    opacity: 0.95;
+    transform: translateY(-14px) translateX(-3px) scale(1.2);
+  }
+
+  75% {
+    opacity: 0.5;
+    transform: translateY(-8px) translateX(5px) scale(1.05);
+  }
+}
+
+.magical-bg-sparkle {
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(103, 232, 249, 0.95) 35%,
+    rgba(139, 92, 246, 0.7) 70%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 10px rgba(255, 255, 255, 1),
+    0 0 22px rgba(103, 232, 249, 0.7),
+    0 0 30px rgba(139, 92, 246, 0.5);
+  animation: ambientSparkleFloat ease-in-out infinite;
+}
+
+@keyframes subtleLineDrift {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.45;
+  }
+
+  50% {
+    transform: translateY(-10px);
+    opacity: 0.7;
+  }
+}
+
+.magical-side-line {
+  animation: subtleLineDrift 8s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.35));
+}
+
+.magical-side-line-delayed {
+  animation: subtleLineDrift 10s ease-in-out infinite;
+  animation-delay: 1.5s;
+  filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.25));
+}
+
+@keyframes softFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.hero-floating-chip {
+  animation: softFloat 6s ease-in-out infinite;
 }
