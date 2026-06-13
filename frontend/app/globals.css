@@ -138,14 +138,44 @@ body {
 @keyframes softFloat {
   0%,
   100% {
-    transform: translateY(0px);
+    transform: translateY(0px) rotate(0deg);
   }
 
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-10px) rotate(1deg);
+  }
+}
+
+@keyframes softFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-14px) rotate(-1deg);
+  }
+}
+
+@keyframes softFloatSlower {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-8px) rotate(2deg);
   }
 }
 
 .hero-floating-chip {
   animation: softFloat 6s ease-in-out infinite;
+}
+
+.hero-floating-chip-slow {
+  animation: softFloatSlow 7.5s ease-in-out infinite;
+}
+
+.hero-floating-chip-slower {
+  animation: softFloatSlower 9s ease-in-out infinite;
 }
