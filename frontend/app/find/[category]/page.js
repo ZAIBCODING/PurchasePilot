@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Question from "@/app/components/Questions";
 import HeaderBar from "@/app/components/HeaderBar";
+import QuestionPageLoading from "@/app/components/QuestionPageLoading";
 
 export default function ProductFinderPage() {
   const params = useParams();
@@ -11,6 +12,15 @@ export default function ProductFinderPage() {
 
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isPageLoading, setIsPageLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsPageLoading(false);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [category]);
 
   useEffect(() => {
     async function fetchQuestions() {
@@ -25,6 +35,7 @@ export default function ProductFinderPage() {
         setQuestions(data);
       } catch (error) {
         console.error("Error fetching questions:", error);
+        setQuestions([]);
       } finally {
         setLoading(false);
       }
@@ -35,23 +46,38 @@ export default function ProductFinderPage() {
     }
   }, [category]);
 
-  if (loading) {
-    return <p className="text-center mt-10">Loading questions...</p>;
+  if (isPageLoading || loading) {
+    return (
+      <QuestionPageLoading
+        title={`Preparing ${category} questions`}
+        subtitle="PurchasePilot is setting up the best product finder for you."
+      />
+    );
   }
 
   if (!questions.length) {
-    return <p className="text-center mt-10">No questions found.</p>;
+    return (
+      <main className="min-h-screen bg-[#f6f8fb]">
+        <HeaderBar />
+
+        <section className="px-4 py-20 text-center">
+          <h1 className="text-3xl font-black tracking-tight text-gray-900">
+            No questions found.
+          </h1>
+
+          <p className="mt-4 text-gray-500">
+            Try choosing another product category.
+          </p>
+        </section>
+      </main>
+    );
   }
 
   return (
     <main className="min-h-screen bg-[#f6f8fb]">
       <HeaderBar />
 
-      <section className="px-4 py-10">
-        <h1 className="text-center text-3xl font-black tracking-tight text-gray-900">
-          Find the best {category}
-        </h1>
-
+      <section className="px-4 py-2">
         <Question questions={questions} category={category} />
       </section>
     </main>

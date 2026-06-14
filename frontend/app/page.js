@@ -356,16 +356,16 @@ export default function Home() {
         className="relative z-10 scroll-mt-24 bg-blue-50/45 py-10 md:py-12"
       >
         <div className="mx-auto max-w-6xl px-6">
-          <div className="text-center">
+          <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.35em] text-blue-500">
               Benefits
             </p>
-            <h2 className="mt-4 text-3xl font-black tracking-tight text-gray-900 md:text-4xl">
-              Shop with more clarity and less guesswork.
+            <h2 className="mt-3 text-3xl font-black tracking-tight text-gray-900 md:text-4xl">
+              Why GearPilot helps
             </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-gray-500">
-              PurchasePilot keeps the research focused, compares the important
-              details, and helps you avoid products that miss your needs.
+            <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-gray-500">
+              Shop with more clarity, compare the details that matter, and
+              avoid products that miss your needs.
             </p>
           </div>
 
