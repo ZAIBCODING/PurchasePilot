@@ -29,7 +29,6 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-
 @keyframes magicalTwinkleFloat {
   0% {
     opacity: 0;
@@ -39,25 +38,32 @@ body {
 
   15% {
     opacity: 1;
-    transform: translate(calc(-50% + var(--swing-x)), -6px) scale(1.25)
-      rotate(16deg);
-  }
-
-  40% {
-    opacity: 1;
-    transform: translate(calc(-50% - var(--swing-x)), -24px) scale(1)
+    transform: translate(calc(-50% - var(--swing-x)), -6px) scale(1.25)
       rotate(-16deg);
   }
 
-  70% {
+  38% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--swing-x)), -24px) scale(1)
+      rotate(16deg);
+  }
+
+  62% {
     opacity: 0.95;
-    transform: translate(calc(-50% + var(--swing-x)), -42px) scale(1.1)
-      rotate(12deg);
+    transform: translate(calc(-50% - var(--swing-x)), -42px) scale(1.1)
+      rotate(-12deg);
+  }
+
+  82% {
+    opacity: 0.75;
+    transform: translate(calc(-50% + var(--swing-x)), -56px) scale(0.85)
+      rotate(18deg);
   }
 
   100% {
     opacity: 0;
-    transform: translate(calc(-50% + var(--drift-x)), -68px) scale(0.25)
+    transform: translate(calc(-50% + var(--swing-x) + var(--drift-x)), -68px)
+      scale(0.25)
       rotate(36deg);
     filter: blur(1px);
   }
@@ -72,6 +78,7 @@ body {
     0 0 14px var(--glow-2),
     0 0 26px var(--glow-3);
 }
+
 
 @keyframes ambientSparkleFloat {
   0%,

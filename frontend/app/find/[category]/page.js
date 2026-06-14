@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Question from "@/app/components/Questions";
+import HeaderBar from "@/app/components/HeaderBar";
 
 export default function ProductFinderPage() {
   const params = useParams();
@@ -43,12 +44,16 @@ export default function ProductFinderPage() {
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-center mt-8">
-        Find the best {category}
-      </h1>
+    <main className="min-h-screen bg-[#f6f8fb]">
+      <HeaderBar />
 
-      <Question questions={questions} category={category} />
-    </div>
+      <section className="px-4 py-10">
+        <h1 className="text-center text-3xl font-black tracking-tight text-gray-900">
+          Find the best {category}
+        </h1>
+
+        <Question questions={questions} category={category} />
+      </section>
+    </main>
   );
 }
