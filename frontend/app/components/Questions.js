@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import RecommendationLoading from "@/app/components/RecommendationLoading";
 
 function getDefaultPriceRange(question) {
   return {
@@ -259,6 +260,10 @@ export default function Question({ questions, category = "laptops" }) {
         },
       };
     });
+  }
+
+  if (submittingResults) {
+    return <RecommendationLoading category={category} />;
   }
 
   return (
