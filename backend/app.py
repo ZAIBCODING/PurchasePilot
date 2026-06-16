@@ -16,7 +16,6 @@ from product_db import (
     get_laptop_rows,
     get_review_listings,
     import_retailer_listing,
-    seed_sample_laptops,
 )
 
 
