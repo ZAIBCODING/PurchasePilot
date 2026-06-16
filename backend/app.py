@@ -66,7 +66,7 @@ RESTRICTED_TERMS = [
 
 app = FastAPI(title="PurchasePilot API")
 
-#seed_sample_laptops()
+#seed_sample_laptops() s
 
 
 def get_openai_client():
