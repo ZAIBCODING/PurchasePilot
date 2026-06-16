@@ -835,7 +835,7 @@ def product_details_compatibility(category: str, payload: Dict[str, Any]):
 @app.get("/")
 def root():
     return {
-        "message": "PurchasePilot backend is running.",
+        "message": "PurchasePilot backend is running properly!.",
     }
 
 # Testing
