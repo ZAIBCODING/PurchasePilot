@@ -3,8 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
-
-const API_BASE_URL = "http://127.0.0.1:8000";
+import { API_BASE_URL } from "@/app/lib/api";
 
 function normalizeUniversalQuestions(intent) {
   const searchHints = intent.search_hints ?? {};
@@ -105,7 +104,7 @@ export default function ProductSearchBar({
 
     const trimmedQuery = query.trim();
 
-    if (!trimmedQuery) {
+    if (!trimmedQuery || isDiscovering) {
       return;
     }
 
@@ -113,7 +112,7 @@ export default function ProductSearchBar({
     setIsDiscovering(true);
     setTwinkles(createTwinkles());
 
-    setTimeout(() => {
+    const twinkleTimer = setTimeout(() => {
       setTwinkles([]);
     }, 1900);
 
@@ -123,41 +122,79 @@ export default function ProductSearchBar({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ query: trimmedQuery }),
+        body: JSON.stringify({
+          query: trimmedQuery,
+        }),
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.log("Search understanding error:", errorText);
-        throw new Error("Search request failed");
+        let errorMessage = "Search could not be started right now.";
+
+        try {
+          const errorData = await response.json();
+
+          if (errorData?.detail) {
+            errorMessage = errorData.detail;
+          }
+        } catch {
+          const errorText = await response.text();
+          console.log("Search understanding error:", errorText);
+        }
+
+        throw new Error(errorMessage);
       }
 
       const intent = await response.json();
-      const categorySlug = intent.category_slug;
+
+      const categorySlug =
+        intent.category_slug?.trim().toLowerCase().replace(/\s+/g, "-") ||
+        "products";
+
       const questions = normalizeUniversalQuestions(intent);
+
+      if (!Array.isArray(questions) || questions.length === 0) {
+        throw new Error(
+          "PurchasePilot could not generate questions for this search.",
+        );
+      }
+
+      const searchData = {
+        query: trimmedQuery,
+        intent: {
+          ...intent,
+          category_slug: categorySlug,
+          questions,
+        },
+        questions,
+        universal: true,
+        createdAt: Date.now(),
+      };
 
       sessionStorage.setItem(
         `purchasepilot-search-${categorySlug}`,
-        JSON.stringify({
-          query: trimmedQuery,
-          intent: {
-            ...intent,
-            questions,
-          },
-          questions,
-          createdAt: Date.now(),
-        }),
+        JSON.stringify(searchData),
+      );
+
+      sessionStorage.setItem(
+        "purchasepilot-universal-search",
+        JSON.stringify(searchData),
       );
 
       setTimeout(() => {
         onSearchComplete?.();
-        router.push(`/find/${categorySlug}`);
+        router.push(`/find/${encodeURIComponent(categorySlug)}?universal=true`);
       }, 700);
     } catch (searchError) {
       console.error("Error starting product search:", searchError);
-      setError("Search could not be started right now. Try again in a moment.");
+
+      setError(
+        searchError.message ||
+          "Search could not be started right now. Try again in a moment.",
+      );
+
       setIsDiscovering(false);
       setTwinkles([]);
+      clearTimeout(twinkleTimer);
     }
   }
 

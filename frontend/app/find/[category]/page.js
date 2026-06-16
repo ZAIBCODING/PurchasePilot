@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { API_BASE_URL } from "@/app/lib/api";
 import Question from "@/app/components/Questions";
 import HeaderBar from "@/app/components/HeaderBar";
 import QuestionPageLoading from "@/app/components/QuestionPageLoading";
@@ -79,7 +80,7 @@ export default function ProductFinderPage() {
         }
 
         const response = await fetch(
-          `http://127.0.0.1:8000/api/questions/${category}`,
+          `${API_BASE_URL}/api/questions/${category}`,
         );
 
         const data = await response.json();

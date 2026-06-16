@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import RecommendationLoading from "@/app/components/RecommendationLoading";
-
-const API_BASE_URL = "http://127.0.0.1:8000";
+import { API_BASE_URL } from "@/app/lib/api";
 
 function getPriceMinimum(question) {
   return Number.isFinite(question.min) ? question.min : 0;
@@ -93,7 +92,9 @@ export default function Question({
   );
 
   const categoryLabel =
-    searchSession?.intent?.category_name ?? categoryLabels[category] ?? "Product";
+    searchSession?.intent?.category_name ??
+    categoryLabels[category] ??
+    "Product";
 
   const primaryButtonClass =
     "inline-flex h-12 items-center justify-center rounded-xl px-6 text-sm font-bold tracking-wide transition-all duration-300";
@@ -122,78 +123,92 @@ export default function Question({
   }
 
   async function submitAnswersAndGoToResults(finalAnswers) {
+    const isUniversalSearch = Boolean(searchSession?.query);
+    const resultCategory =
+      searchSession?.intent?.category_slug || category || "products";
+
     try {
       setSubmittingResults(true);
 
-      const isUniversalSearch = Boolean(searchSession?.query);
-      const response = await fetch(
-        isUniversalSearch
-          ? `${API_BASE_URL}/api/universal/recommendations`
-          : `${API_BASE_URL}/api/recommendations/${category}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(
-            isUniversalSearch
-              ? {
-                  query: searchSession.query,
-                  intent: searchSession.intent,
-                  answers: finalAnswers,
-                }
-              : { answers: finalAnswers },
-          ),
+      const requestUrl = isUniversalSearch
+        ? `${API_BASE_URL}/api/universal/recommendations`
+        : `${API_BASE_URL}/api/recommendations/${category}`;
+
+      const requestBody = isUniversalSearch
+        ? {
+            query: searchSession.query,
+            intent: searchSession.intent,
+            answers: finalAnswers,
+          }
+        : {
+            answers: finalAnswers,
+          };
+
+      const response = await fetch(requestUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify(requestBody),
+      });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.log("Backend error:", errorText);
-        throw new Error("Network response failure");
+        let errorMessage = "Network response failure";
+
+        try {
+          const errorData = await response.json();
+
+          if (errorData?.detail) {
+            errorMessage =
+              typeof errorData.detail === "string"
+                ? errorData.detail
+                : JSON.stringify(errorData.detail);
+          }
+        } catch {
+          const errorText = await response.text();
+          console.log("Backend error:", errorText);
+        }
+
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
+
       const recommendations = Array.isArray(data)
         ? data
         : Array.isArray(data.recommendations)
           ? data.recommendations
           : [];
 
+      const resultData = {
+        category: resultCategory,
+        query: isUniversalSearch ? searchSession.query : undefined,
+        intent: isUniversalSearch ? searchSession.intent : undefined,
+        strategy: isUniversalSearch ? data.strategy : undefined,
+        questions,
+        answers: finalAnswers,
+        products: recommendations,
+        universal: isUniversalSearch,
+        createdAt: Date.now(),
+      };
+
       sessionStorage.setItem(
-        `purchasepilot-results-${category}`,
-        JSON.stringify({
-          category,
-          query: searchSession?.query,
-          intent: searchSession?.intent,
-          questions,
-          answers: finalAnswers,
-          products: recommendations,
-          createdAt: Date.now(),
-        }),
+        `purchasepilot-results-${resultCategory}`,
+        JSON.stringify(resultData),
       );
 
-      router.push(`/find/${category}/results`);
+      if (isUniversalSearch) {
+        sessionStorage.setItem(
+          "purchasepilot-latest-universal-results",
+          JSON.stringify(resultData),
+        );
+      }
+
+      router.push(`/find/${encodeURIComponent(resultCategory)}/results`);
     } catch (error) {
       console.error("Error sending data:", error);
-    } finally {
       setSubmittingResults(false);
     }
-  }
-
-  function nextQuestion() {
-    if (!hasAnsweredCurrent || submittingResults) return;
-
-    const nextAnswers = answersWithCurrentAnswer();
-    setAnswers(nextAnswers);
-
-    if (!isLastQuestion) {
-      setShowCustomTextHelp(false);
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-      return;
-    }
-
-    submitAnswersAndGoToResults(nextAnswers);
   }
 
   function skipQuestion() {
@@ -369,10 +384,10 @@ export default function Question({
                         </span>
 
                         <input
-                        type="number"
-                        min={priceMinimum}
-                        max={priceRange.max}
-                        step={priceStep}
+                          type="number"
+                          min={priceMinimum}
+                          max={priceRange.max}
+                          step={priceStep}
                           value={priceRange.min}
                           onChange={(event) =>
                             handlePriceChange("min", event.target.value)
@@ -390,10 +405,10 @@ export default function Question({
                         </span>
 
                         <input
-                        type="number"
-                        min={priceRange.min}
-                        max={priceMaximum}
-                        step={priceStep}
+                          type="number"
+                          min={priceRange.min}
+                          max={priceMaximum}
+                          step={priceStep}
                           value={priceRange.max}
                           onChange={(event) =>
                             handlePriceChange("max", event.target.value)
@@ -407,10 +422,10 @@ export default function Question({
                   <div className="rounded-[1.5rem] border border-blue-100 bg-white/65 p-4 shadow-sm shadow-blue-100/40 backdrop-blur-md">
                     <div className="space-y-4">
                       <input
-                      type="range"
-                      min={priceMinimum}
-                      max={priceMaximum}
-                      step={priceStep}
+                        type="range"
+                        min={priceMinimum}
+                        max={priceMaximum}
+                        step={priceStep}
                         value={priceRange.min}
                         onChange={(event) =>
                           handlePriceChange("min", event.target.value)
@@ -420,10 +435,10 @@ export default function Question({
                       />
 
                       <input
-                      type="range"
-                      min={priceMinimum}
-                      max={priceMaximum}
-                      step={priceStep}
+                        type="range"
+                        min={priceMinimum}
+                        max={priceMaximum}
+                        step={priceStep}
                         value={priceRange.max}
                         onChange={(event) =>
                           handlePriceChange("max", event.target.value)
