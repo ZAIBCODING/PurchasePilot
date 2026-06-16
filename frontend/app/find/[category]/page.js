@@ -7,32 +7,69 @@ import Question from "@/app/components/Questions";
 import HeaderBar from "@/app/components/HeaderBar";
 import QuestionPageLoading from "@/app/components/QuestionPageLoading";
 
+function getNumber(value, fallback) {
+  const numberValue = Number(value);
+
+  if (Number.isFinite(numberValue)) {
+    return numberValue;
+  }
+
+  return fallback;
+}
+
 function normalizeUniversalQuestions(searchSession) {
   const searchHints = searchSession?.intent?.search_hints ?? {};
+  const rawQuestions =
+    Array.isArray(searchSession?.questions) &&
+    searchSession.questions.length > 0
+      ? searchSession.questions
+      : Array.isArray(searchSession?.intent?.questions)
+        ? searchSession.intent.questions
+        : [];
 
-  return (searchSession?.questions ?? []).map((question) => {
-    if (question.type !== "price_range") {
-      return question;
+  return rawQuestions.map((question) => {
+    if (question.type === "price_range") {
+      const hintMin = getNumber(searchHints.price_min, 0);
+      const hintMax = getNumber(
+        searchHints.price_max,
+        Math.max(hintMin + 300, 1000),
+      );
+
+      const min = getNumber(question.min, hintMin);
+      const max = getNumber(question.max, hintMax);
+
+      const safeMax = max > min ? max : Math.max(min + 300, 1000);
+
+      return {
+        ...question,
+        min,
+        max: safeMax,
+        step: getNumber(question.step, 25),
+        default_min: getNumber(question.default_min, min),
+        default_max: getNumber(question.default_max, safeMax),
+        currency: question.currency ?? "CAD",
+      };
     }
 
-    const min =
-      Number.isFinite(question.min) && question.min !== null
-        ? question.min
-        : (searchHints.price_min ?? 0);
-    const max =
-      Number.isFinite(question.max) && question.max !== null
-        ? question.max
-        : (searchHints.price_max ?? Math.max(min + 300, 1000));
+    if (
+      (question.type === "single_choice" || question.type === "multi_choice") &&
+      !Array.isArray(question.options)
+    ) {
+      return {
+        ...question,
+        options: ["No preference"],
+      };
+    }
 
-    return {
-      ...question,
-      min,
-      max,
-      step: question.step ?? 25,
-      default_min: question.default_min ?? min,
-      default_max: question.default_max ?? max,
-      currency: question.currency ?? "CAD",
-    };
+    if (question.type === "custom_text") {
+      return {
+        ...question,
+        max_length: question.max_length ?? 300,
+        placeholder: question.placeholder ?? "Type your answer here",
+      };
+    }
+
+    return question;
   });
 }
 
@@ -46,9 +83,11 @@ export default function ProductFinderPage() {
   const [isPageLoading, setIsPageLoading] = useState(true);
 
   useEffect(() => {
+    setIsPageLoading(true);
+
     const timer = setTimeout(() => {
       setIsPageLoading(false);
-    }, 5000);
+    }, 700);
 
     return () => clearTimeout(timer);
   }, [category]);
@@ -58,36 +97,67 @@ export default function ProductFinderPage() {
       try {
         setLoading(true);
         setSearchSession(null);
+        setQuestions([]);
 
-        const savedSearch = sessionStorage.getItem(
-          `purchasepilot-search-${category}`,
-        );
+        const savedSearch =
+          sessionStorage.getItem(`purchasepilot-search-${category}`) ||
+          sessionStorage.getItem("purchasepilot-universal-search");
 
         if (savedSearch) {
           const parsedSearch = JSON.parse(savedSearch);
-          const normalizedQuestions = normalizeUniversalQuestions(parsedSearch);
+          const savedCategory = parsedSearch?.intent?.category_slug;
 
-          setSearchSession({
-            ...parsedSearch,
-            questions: normalizedQuestions,
-            intent: {
-              ...parsedSearch.intent,
+          const shouldUseSavedSearch =
+            savedCategory === category ||
+            parsedSearch?.universal === true ||
+            parsedSearch?.query;
+
+          if (shouldUseSavedSearch) {
+            const normalizedQuestions =
+              normalizeUniversalQuestions(parsedSearch);
+
+            if (!normalizedQuestions.length) {
+              throw new Error("Universal search did not include questions.");
+            }
+
+            const normalizedSearchSession = {
+              ...parsedSearch,
               questions: normalizedQuestions,
-            },
-          });
-          setQuestions(normalizedQuestions);
-          return;
+              intent: {
+                ...parsedSearch.intent,
+                category_slug: category,
+                questions: normalizedQuestions,
+              },
+              universal: true,
+            };
+
+            setSearchSession(normalizedSearchSession);
+            setQuestions(normalizedQuestions);
+            return;
+          }
         }
 
         const response = await fetch(
           `${API_BASE_URL}/api/questions/${category}`,
         );
 
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.log("Question fetch error:", errorText);
+          throw new Error("Question request failed");
+        }
+
         const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("Question response was not an array.");
+        }
+
         setQuestions(data);
       } catch (error) {
         console.error("Error fetching questions:", error);
         setQuestions([]);
+        setSearchSession(null);
       } finally {
         setLoading(false);
       }
@@ -118,7 +188,7 @@ export default function ProductFinderPage() {
           </h1>
 
           <p className="mt-4 text-gray-500">
-            Try choosing another product category.
+            Try searching again from the homepage.
           </p>
         </section>
       </main>

@@ -38,6 +38,65 @@ const categoryLabels = {
   monitors: "Monitor",
 };
 
+const fallbackCustomTextQuestion = {
+  id: "specific_requirements",
+  question:
+    "Do you have any specific requirements or preferences not covered by the previous questions?",
+  type: "custom_text",
+  label: "Custom answer question",
+  placeholder: "Type your answer here",
+  max_length: 300,
+};
+
+const fallbackPriceQuestion = {
+  id: "price_range",
+  question: "What price range are you looking for?",
+  type: "price_range",
+  min: 0,
+  max: 3000,
+  step: 50,
+  default_min: 0,
+  default_max: 1500,
+  currency: "CAD",
+};
+
+function buildQuestionFlow(rawQuestions) {
+  const sourceQuestions = Array.isArray(rawQuestions) ? rawQuestions : [];
+  const customTextQuestion =
+    sourceQuestions.find((question) => question.type === "custom_text") ??
+    fallbackCustomTextQuestion;
+  const priceQuestion =
+    sourceQuestions.find((question) => question.type === "price_range") ??
+    fallbackPriceQuestion;
+  const regularQuestions = sourceQuestions.filter(
+    (question) =>
+      question.type !== "custom_text" && question.type !== "price_range",
+  );
+
+  return [
+    ...regularQuestions,
+    {
+      ...fallbackCustomTextQuestion,
+      ...customTextQuestion,
+      question: fallbackCustomTextQuestion.question,
+      label: customTextQuestion.label ?? fallbackCustomTextQuestion.label,
+      placeholder:
+        customTextQuestion.placeholder ?? fallbackCustomTextQuestion.placeholder,
+      max_length: customTextQuestion.max_length ?? 300,
+    },
+    {
+      ...fallbackPriceQuestion,
+      ...priceQuestion,
+      id: priceQuestion.id ?? fallbackPriceQuestion.id,
+      type: "price_range",
+    },
+  ];
+}
+
+function getCurrentTimestamp() {
+  return Date.now();
+}
+
 export default function Question({
   questions,
   category = "laptops",
@@ -48,17 +107,18 @@ export default function Question({
   const [answers, setAnswers] = useState({});
   const [showCustomTextHelp, setShowCustomTextHelp] = useState(false);
   const [submittingResults, setSubmittingResults] = useState(false);
+  const questionFlow = buildQuestionFlow(questions);
 
-  if (questions.length === 0) {
+  if (questionFlow.length === 0) {
     return <p>No questions loaded yet.</p>;
   }
 
-  const currentQuestion = questions[currentQuestionIndex];
+  const currentQuestion = questionFlow[currentQuestionIndex];
   const isPriceRangeQuestion = currentQuestion.type === "price_range";
   const isCustomTextQuestion = currentQuestion.type === "custom_text";
   const isMultiChoiceQuestion = currentQuestion.type === "multi_choice";
   const isFirstQuestion = currentQuestionIndex === 0;
-  const isLastQuestion = currentQuestionIndex === questions.length - 1;
+  const isLastQuestion = currentQuestionIndex === questionFlow.length - 1;
   const currentAnswer = answers[currentQuestion.id];
   const priceMinimum = isPriceRangeQuestion
     ? getPriceMinimum(currentQuestion)
@@ -88,7 +148,7 @@ export default function Question({
         priceRange.min <= priceRange.max));
 
   const progressPercentage = Math.round(
-    ((currentQuestionIndex + 1) / questions.length) * 100,
+    ((currentQuestionIndex + 1) / questionFlow.length) * 100,
   );
 
   const categoryLabel =
@@ -185,11 +245,11 @@ export default function Question({
         query: isUniversalSearch ? searchSession.query : undefined,
         intent: isUniversalSearch ? searchSession.intent : undefined,
         strategy: isUniversalSearch ? data.strategy : undefined,
-        questions,
+        questions: questionFlow,
         answers: finalAnswers,
         products: recommendations,
         universal: isUniversalSearch,
-        createdAt: Date.now(),
+        createdAt: getCurrentTimestamp(),
       };
 
       sessionStorage.setItem(
@@ -209,6 +269,21 @@ export default function Question({
       console.error("Error sending data:", error);
       setSubmittingResults(false);
     }
+  }
+
+  function nextQuestion() {
+    if (!hasAnsweredCurrent || submittingResults) return;
+
+    const nextAnswers = answersWithCurrentAnswer();
+    setAnswers(nextAnswers);
+
+    if (!isLastQuestion) {
+      setShowCustomTextHelp(false);
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      return;
+    }
+
+    submitAnswersAndGoToResults(nextAnswers);
   }
 
   function skipQuestion() {
@@ -296,7 +371,11 @@ export default function Question({
   }
 
   function handlePriceChange(field, value) {
-    const nextValue = clampPriceValue(value);
+    const numericValue = Number(value);
+    const nextValue =
+      field === "max" && Number.isFinite(numericValue)
+        ? Math.max(priceMinimum, numericValue)
+        : clampPriceValue(value);
 
     setAnswers((previousAnswers) => {
       const currentRange =
@@ -338,7 +417,7 @@ export default function Question({
         <div className="shrink-0 border-b border-blue-100/70 bg-white/55 px-5 py-3 md:px-8">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <p className="text-sm font-semibold text-gray-500">
-              Question {currentQuestionIndex + 1} of {questions.length}
+              Question {currentQuestionIndex + 1} of {questionFlow.length}
             </p>
 
             <div className="rounded-full border border-blue-100 bg-white/70 px-4 py-2 text-sm font-bold text-blue-500 shadow-sm">
@@ -407,7 +486,6 @@ export default function Question({
                         <input
                           type="number"
                           min={priceRange.min}
-                          max={priceMaximum}
                           step={priceStep}
                           value={priceRange.max}
                           onChange={(event) =>
@@ -424,7 +502,7 @@ export default function Question({
                       <input
                         type="range"
                         min={priceMinimum}
-                        max={priceMaximum}
+                        max={Math.max(priceMaximum, priceRange.max)}
                         step={priceStep}
                         value={priceRange.min}
                         onChange={(event) =>
@@ -437,7 +515,7 @@ export default function Question({
                       <input
                         type="range"
                         min={priceMinimum}
-                        max={priceMaximum}
+                        max={Math.max(priceMaximum, priceRange.max)}
                         step={priceStep}
                         value={priceRange.max}
                         onChange={(event) =>
