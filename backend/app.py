@@ -687,6 +687,106 @@ def rank_products_with_openai(
     return final_recommendations[:5]
 
 
+AI_PRODUCT_RECOMMENDATIONS_INSTRUCTIONS = """
+You are PurchasePilot, a pure AI product recommendation assistant.
+
+You will receive:
+1. The user's original product search query.
+2. The interpreted search intent.
+3. The user's answers to preference questions.
+
+Your job:
+Recommend exactly 5 real, normal consumer products that fit the user's search and answers.
+
+Rules:
+- Do not use retailer listings, Amazon data, APIs, mock products, or candidate products.
+- Use your general product knowledge.
+- Recommend specific real products when possible.
+- If exact current pricing is uncertain, provide a realistic estimated price range in CAD.
+- Do not include purchase links.
+- Do not invent unsupported certainty. Use confidence: "High", "Medium", or "Low".
+- Match scores must be integers from 0 to 100.
+- Return only valid JSON.
+- Do not include markdown.
+- Do not include extra commentary.
+
+Return this exact structure:
+{
+  "recommendations": [
+    {
+      "rank": 1,
+      "brand": "Brand",
+      "model": "Model",
+      "product_name": "Full product name",
+      "category": "Category",
+      "estimated_price_range": "$50-$90 CAD",
+      "match_score": 92,
+      "confidence": "High",
+      "key_features": ["Feature 1", "Feature 2", "Feature 3"],
+      "best_for": ["Use case 1", "Use case 2"],
+      "reason": "Why this fits the user.",
+      "tradeoff": "What to double-check.",
+      "search_query": "Product search phrase"
+    }
+  ]
+}
+"""
+
+
+def get_ai_universal_recommendations(
+    query: str,
+    intent: Dict[str, Any],
+    answers: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    ai_result = call_openai_json(
+        AI_PRODUCT_RECOMMENDATIONS_INSTRUCTIONS,
+        {
+            "query": query,
+            "intent": intent,
+            "answers": answers,
+        },
+    )
+
+    recommendations = ai_result.get("recommendations", [])
+
+    if not isinstance(recommendations, list):
+        return []
+
+    cleaned_recommendations = []
+
+    for index, recommendation in enumerate(recommendations[:5], start=1):
+        if not isinstance(recommendation, dict):
+            continue
+
+        cleaned_recommendations.append(
+            {
+                "rank": recommendation.get("rank") or index,
+                "brand": recommendation.get("brand") or "",
+                "model": recommendation.get("model") or "",
+                "product_name": recommendation.get("product_name")
+                or "Recommended product",
+                "category": recommendation.get("category")
+                or intent.get("category_name")
+                or "Product",
+                "estimated_price_range": recommendation.get(
+                    "estimated_price_range",
+                )
+                or "Price varies",
+                "match_score": recommendation.get("match_score") or 0,
+                "confidence": recommendation.get("confidence") or "Medium",
+                "key_features": recommendation.get("key_features") or [],
+                "best_for": recommendation.get("best_for") or [],
+                "reason": recommendation.get("reason") or "",
+                "tradeoff": recommendation.get("tradeoff") or "",
+                "search_query": recommendation.get("search_query")
+                or recommendation.get("product_name")
+                or query,
+            }
+        )
+
+    return cleaned_recommendations
+
+
 @app.post("/api/universal/recommendations")
 def universal_recommendations(request: UniversalRecommendRequest):
     query = request.query.strip()
@@ -699,48 +799,16 @@ def universal_recommendations(request: UniversalRecommendRequest):
     intent = request.intent.model_dump()
     answers = request.answers
 
-    strategy = build_search_strategy(
+    recommendations = get_ai_universal_recommendations(
         query=query,
         intent=intent,
         answers=answers,
-    )
-
-    products = search_products_from_strategy(strategy)
-
-    if not products:
-        raise HTTPException(
-            status_code=501,
-            detail=(
-                "Amazon/product search is not connected yet. "
-                "Set USE_MOCK_PRODUCTS=true for testing, "
-                "or connect your Amazon product API."
-            ),
-        )
-
-    candidates = get_best_local_candidates(
-        products=products,
-        strategy=strategy,
-        limit=30,
-    )
-
-    if not candidates:
-        raise HTTPException(
-            status_code=404,
-            detail="No suitable products found after filtering.",
-        )
-
-    recommendations = rank_products_with_openai(
-        query=query,
-        intent=intent,
-        answers=answers,
-        candidates=candidates,
     )
 
     return {
         "query": query,
         "intent": intent,
         "answers": answers,
-        "strategy": strategy,
         "recommendations": recommendations,
     }
 

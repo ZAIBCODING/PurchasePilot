@@ -116,13 +116,25 @@ function getImportantProductSpecs(product, category) {
   return specs.slice(0, 5);
 }
 
-function getProductImage(product) {
+function getProductTitle(product) {
   return (
-    product.image ||
-    product.image_url ||
-    product.thumbnail ||
-    "/placeholder-product.png"
+    product.product_name ||
+    [product.brand, product.model].filter(Boolean).join(" ") ||
+    product.title ||
+    "Recommended product"
   );
+}
+
+function getProductPriceDisplay(product) {
+  if (product.estimated_price_range) {
+    return product.estimated_price_range;
+  }
+
+  if (product.price) {
+    return `$${product.price}`;
+  }
+
+  return "Price varies";
 }
 
 function getProductDescription(product) {
@@ -162,6 +174,7 @@ function getProductHighlights(product) {
   }
 
   addHighlight(product.use_case);
+  addHighlight(product.best_for);
   addHighlight(product.display_priority);
   addHighlight(product.performance_tier);
   addHighlight(product.battery_life);
@@ -488,7 +501,9 @@ export default function ResultsPage() {
   }
 
   function getProductKey(product) {
-    return `${category}-${product.id ?? product.model}`;
+    return `${category}-${
+      product.id ?? product.product_name ?? product.model ?? product.rank
+    }`;
   }
 
   function toggleBasicProductDetails(product) {
@@ -706,9 +721,13 @@ export default function ResultsPage() {
           {products.map((product, index) => {
             const productNumber = index + 1;
             const productKey = getProductKey(product);
-            const productImage = getProductImage(product);
+            const productTitle = getProductTitle(product);
+            const productPrice = getProductPriceDisplay(product);
             const productDescription = getProductDescription(product);
             const keyFeatures = getProductKeyFeatures(product, category);
+            const bestFor = Array.isArray(product.best_for)
+              ? product.best_for
+              : [];
 
             const isExpanded = expandedProductIds[productKey];
             const showAiDetails = visibleAiDetailIds[productKey];
@@ -721,17 +740,7 @@ export default function ResultsPage() {
                 key={productKey}
                 className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
               >
-                <div className="grid gap-0 md:grid-cols-[190px_1fr]">
-                  <div className="flex items-center justify-center bg-gray-50 p-6">
-                    <div className="flex h-36 w-36 items-center justify-center rounded-2xl border border-gray-200 bg-white p-4">
-                      <img
-                        src={productImage}
-                        alt={`${product.brand} ${product.model}`}
-                        className="max-h-full max-w-full object-contain"
-                      />
-                    </div>
-                  </div>
-
+                <div>
                   <div className="p-6">
                     <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                       <div className="min-w-0">
@@ -740,8 +749,14 @@ export default function ResultsPage() {
                         </p>
 
                         <h2 className="mt-1 text-2xl font-bold tracking-tight text-gray-950">
-                          {product.brand} {product.model}
+                          {productTitle}
                         </h2>
+
+                        {product.category && (
+                          <p className="mt-1 text-sm font-semibold text-gray-400">
+                            {product.category}
+                          </p>
+                        )}
 
                         <p className="mt-3 max-w-4xl text-base leading-7 text-gray-500">
                           {productDescription}
@@ -757,31 +772,37 @@ export default function ResultsPage() {
                           <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700">
                             {product.match_score}% match
                           </span>
+
+                          {product.confidence && (
+                            <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-bold text-blue-700">
+                              {product.confidence} confidence
+                            </span>
+                          )}
                         </div>
                       </div>
 
                       <div className="shrink-0 text-left lg:text-right">
                         <p className="text-3xl font-black tracking-tight text-gray-950">
-                          ${product.price}
+                          {productPrice}
                         </p>
 
                         <p className="mt-1 text-xs font-bold uppercase tracking-wide text-gray-400">
-                          Est. starting price
+                          Estimated price
                         </p>
                       </div>
                     </div>
 
                     <div className="mt-7 flex flex-col overflow-hidden rounded-xl border border-gray-200 sm:flex-row">
-                      <a
-                        href={product.affiliate_url || product.url || "#"}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex flex-1 items-center justify-center gap-3 bg-white px-5 py-3 text-sm font-bold text-gray-950 transition hover:bg-gray-50"
+                      <div
+                        className="flex flex-1 flex-col justify-center bg-white px-5 py-3 text-sm text-gray-500"
                       >
-                        <span className="font-black lowercase">amazon</span>
-                        View on Amazon
-                        <span className="text-gray-400">↗</span>
-                      </a>
+                        <span className="text-xs font-bold uppercase tracking-wide text-gray-400">
+                          Search phrase
+                        </span>
+                        <span className="mt-1 font-semibold text-gray-950">
+                          {product.search_query || productTitle}
+                        </span>
+                      </div>
 
                       <button
                         type="button"
@@ -800,17 +821,7 @@ export default function ResultsPage() {
                 {isExpanded && (
                   <div className="border-t border-gray-200 bg-white px-6 py-7">
                     <div className="mx-auto max-w-5xl">
-                      <div className="flex justify-center">
-                        <div className="flex h-44 w-44 items-center justify-center rounded-xl bg-gray-50 p-5">
-                          <img
-                            src={productImage}
-                            alt={`${product.brand} ${product.model}`}
-                            className="max-h-full max-w-full object-contain"
-                          />
-                        </div>
-                      </div>
-
-                      <p className="mt-7 text-sm leading-6 text-gray-600">
+                      <p className="text-sm leading-6 text-gray-600">
                         {product.reason}
                       </p>
 
@@ -824,6 +835,22 @@ export default function ResultsPage() {
                             {keyFeatures.map((feature, index) => (
                               <li key={`${productKey}-feature-${index}`}>
                                 {feature}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {bestFor.length > 0 && (
+                        <div className="mt-5">
+                          <h3 className="text-base font-bold text-gray-950">
+                            Best For
+                          </h3>
+
+                          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-gray-600">
+                            {bestFor.map((useCase, index) => (
+                              <li key={`${productKey}-best-for-${index}`}>
+                                {useCase}
                               </li>
                             ))}
                           </ul>
