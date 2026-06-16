@@ -6,6 +6,8 @@ import { ChevronDown, Info, Sparkles } from "lucide-react";
 import HeaderBar from "@/app/components/HeaderBar";
 import RecommendationLoading from "@/app/components/RecommendationLoading";
 
+const API_BASE_URL = "http://127.0.0.1:8000";
+
 function getDefaultPriceRange(question) {
   return {
     min: question.default_min ?? question.min ?? 0,
@@ -235,6 +237,8 @@ export default function ResultsPage() {
   }
 
   const { questions, answers, products } = resultData;
+  const isUniversalSearch = Boolean(resultData.query && resultData.intent);
+  const resultCategoryName = resultData.intent?.category_name ?? category;
 
   function saveResultData(nextData) {
     setResultData(nextData);
@@ -329,13 +333,23 @@ export default function ResultsPage() {
       setUpdatingResults(true);
 
       const response = await fetch(
-        `http://127.0.0.1:8000/api/recommendations/${category}`,
+        isUniversalSearch
+          ? `${API_BASE_URL}/api/universal/recommendations`
+          : `${API_BASE_URL}/api/recommendations/${category}`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ answers: resultData.answers }),
+          body: JSON.stringify(
+            isUniversalSearch
+              ? {
+                  query: resultData.query,
+                  intent: resultData.intent,
+                  answers: resultData.answers,
+                }
+              : { answers: resultData.answers },
+          ),
         },
       );
 
@@ -362,7 +376,6 @@ export default function ResultsPage() {
       saveResultData(nextData);
       setHasUnsavedChanges(false);
       setEditingQuestionId(null);
-      setBasicInfoProductIds({});
       setExpandedProductIds({});
       setProductDetails({});
       setLoadingProductDetails({});
@@ -521,16 +534,26 @@ export default function ResultsPage() {
       }));
 
       const response = await fetch(
-        `http://127.0.0.1:8000/api/recommendations/${category}/details`,
+        isUniversalSearch
+          ? `${API_BASE_URL}/api/universal/details`
+          : `${API_BASE_URL}/api/recommendations/${category}/details`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            answers: resultData.answers,
-            product,
-          }),
+          body: JSON.stringify(
+            isUniversalSearch
+              ? {
+                  category: resultCategoryName,
+                  answers: resultData.answers,
+                  product,
+                }
+              : {
+                  answers: resultData.answers,
+                  product,
+                },
+          ),
         },
       );
 
@@ -582,7 +605,7 @@ export default function ResultsPage() {
           </p>
 
           <h1 className="mt-2 text-3xl font-black tracking-tight text-gray-900 md:text-4xl">
-            Your best {category} matches
+            Your best {resultCategoryName} matches
           </h1>
 
           <p className="mx-auto mt-2 max-w-2xl text-sm font-medium leading-relaxed text-gray-500">

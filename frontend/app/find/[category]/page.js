@@ -6,11 +6,41 @@ import Question from "@/app/components/Questions";
 import HeaderBar from "@/app/components/HeaderBar";
 import QuestionPageLoading from "@/app/components/QuestionPageLoading";
 
+function normalizeUniversalQuestions(searchSession) {
+  const searchHints = searchSession?.intent?.search_hints ?? {};
+
+  return (searchSession?.questions ?? []).map((question) => {
+    if (question.type !== "price_range") {
+      return question;
+    }
+
+    const min =
+      Number.isFinite(question.min) && question.min !== null
+        ? question.min
+        : (searchHints.price_min ?? 0);
+    const max =
+      Number.isFinite(question.max) && question.max !== null
+        ? question.max
+        : (searchHints.price_max ?? Math.max(min + 300, 1000));
+
+    return {
+      ...question,
+      min,
+      max,
+      step: question.step ?? 25,
+      default_min: question.default_min ?? min,
+      default_max: question.default_max ?? max,
+      currency: question.currency ?? "CAD",
+    };
+  });
+}
+
 export default function ProductFinderPage() {
   const params = useParams();
   const category = params.category;
 
   const [questions, setQuestions] = useState([]);
+  const [searchSession, setSearchSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isPageLoading, setIsPageLoading] = useState(true);
 
@@ -26,6 +56,27 @@ export default function ProductFinderPage() {
     async function fetchQuestions() {
       try {
         setLoading(true);
+        setSearchSession(null);
+
+        const savedSearch = sessionStorage.getItem(
+          `purchasepilot-search-${category}`,
+        );
+
+        if (savedSearch) {
+          const parsedSearch = JSON.parse(savedSearch);
+          const normalizedQuestions = normalizeUniversalQuestions(parsedSearch);
+
+          setSearchSession({
+            ...parsedSearch,
+            questions: normalizedQuestions,
+            intent: {
+              ...parsedSearch.intent,
+              questions: normalizedQuestions,
+            },
+          });
+          setQuestions(normalizedQuestions);
+          return;
+        }
 
         const response = await fetch(
           `http://127.0.0.1:8000/api/questions/${category}`,
@@ -78,7 +129,11 @@ export default function ProductFinderPage() {
       <HeaderBar />
 
       <section className="px-4 py-2">
-        <Question questions={questions} category={category} />
+        <Question
+          questions={questions}
+          category={category}
+          searchSession={searchSession}
+        />
       </section>
     </main>
   );

@@ -4,6 +4,37 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+function normalizeUniversalQuestions(intent) {
+  const searchHints = intent.search_hints ?? {};
+
+  return (intent.questions ?? []).map((question) => {
+    if (question.type !== "price_range") {
+      return question;
+    }
+
+    const min =
+      Number.isFinite(question.min) && question.min !== null
+        ? question.min
+        : (searchHints.price_min ?? 0);
+    const max =
+      Number.isFinite(question.max) && question.max !== null
+        ? question.max
+        : (searchHints.price_max ?? Math.max(min + 300, 1000));
+
+    return {
+      ...question,
+      min,
+      max,
+      step: question.step ?? 25,
+      default_min: question.default_min ?? min,
+      default_max: question.default_max ?? max,
+      currency: question.currency ?? "CAD",
+    };
+  });
+}
+
 function createTwinkles() {
   const colors = [
     {
@@ -49,36 +80,6 @@ function createTwinkles() {
   });
 }
 
-function getCategoryFromQuery(query) {
-  const words = query.trim().toLowerCase().split(/\s+/);
-
-  if (
-    words.some((word) =>
-      ["laptop", "laptops", "macbook", "mac", "chromebook"].includes(word),
-    )
-  ) {
-    return "laptops";
-  }
-
-  if (words.some((word) => ["keyboard", "keyboards"].includes(word))) {
-    return "keyboards";
-  }
-
-  if (words.some((word) => ["mouse", "mice", "mouses"].includes(word))) {
-    return "mice";
-  }
-
-  if (
-    words.some((word) =>
-      ["monitor", "monitors", "display", "screen"].includes(word),
-    )
-  ) {
-    return "monitors";
-  }
-
-  return null;
-}
-
 export default function ProductSearchBar({
   autoFocus = false,
   placeholder = "Ex: 4K gaming laptop",
@@ -99,19 +100,12 @@ export default function ProductSearchBar({
     }
   }, [autoFocus]);
 
-  function handleSearch(event) {
+  async function handleSearch(event) {
     event.preventDefault();
 
     const trimmedQuery = query.trim();
 
     if (!trimmedQuery) {
-      return;
-    }
-
-    const category = getCategoryFromQuery(trimmedQuery);
-
-    if (!category) {
-      setError("Try searching for laptops, keyboards, mice, or monitors.");
       return;
     }
 
@@ -123,10 +117,48 @@ export default function ProductSearchBar({
       setTwinkles([]);
     }, 1900);
 
-    setTimeout(() => {
-      onSearchComplete?.();
-      router.push(`/find/${category}`);
-    }, 1500);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/universal/understand`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query: trimmedQuery }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.log("Search understanding error:", errorText);
+        throw new Error("Search request failed");
+      }
+
+      const intent = await response.json();
+      const categorySlug = intent.category_slug;
+      const questions = normalizeUniversalQuestions(intent);
+
+      sessionStorage.setItem(
+        `purchasepilot-search-${categorySlug}`,
+        JSON.stringify({
+          query: trimmedQuery,
+          intent: {
+            ...intent,
+            questions,
+          },
+          questions,
+          createdAt: Date.now(),
+        }),
+      );
+
+      setTimeout(() => {
+        onSearchComplete?.();
+        router.push(`/find/${categorySlug}`);
+      }, 700);
+    } catch (searchError) {
+      console.error("Error starting product search:", searchError);
+      setError("Search could not be started right now. Try again in a moment.");
+      setIsDiscovering(false);
+      setTwinkles([]);
+    }
   }
 
   return (

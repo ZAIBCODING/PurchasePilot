@@ -4,10 +4,31 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import RecommendationLoading from "@/app/components/RecommendationLoading";
 
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+function getPriceMinimum(question) {
+  return Number.isFinite(question.min) ? question.min : 0;
+}
+
+function getPriceMaximum(question) {
+  if (Number.isFinite(question.max)) {
+    return question.max;
+  }
+
+  const defaultMax = Number.isFinite(question.default_max)
+    ? question.default_max
+    : null;
+
+  return defaultMax ?? Math.max(getPriceMinimum(question) + 300, 1000);
+}
+
 function getDefaultPriceRange(question) {
+  const min = getPriceMinimum(question);
+  const max = getPriceMaximum(question);
+
   return {
-    min: question.default_min ?? question.min ?? 0,
-    max: question.default_max ?? question.max ?? 0,
+    min: Number.isFinite(question.default_min) ? question.default_min : min,
+    max: Number.isFinite(question.default_max) ? question.default_max : max,
   };
 }
 
@@ -18,7 +39,11 @@ const categoryLabels = {
   monitors: "Monitor",
 };
 
-export default function Question({ questions, category = "laptops" }) {
+export default function Question({
+  questions,
+  category = "laptops",
+  searchSession = null,
+}) {
   const router = useRouter();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -36,6 +61,16 @@ export default function Question({ questions, category = "laptops" }) {
   const isFirstQuestion = currentQuestionIndex === 0;
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
   const currentAnswer = answers[currentQuestion.id];
+  const priceMinimum = isPriceRangeQuestion
+    ? getPriceMinimum(currentQuestion)
+    : null;
+  const priceMaximum = isPriceRangeQuestion
+    ? getPriceMaximum(currentQuestion)
+    : null;
+  const priceStep =
+    isPriceRangeQuestion && Number.isFinite(currentQuestion.step)
+      ? currentQuestion.step
+      : 25;
   const priceRange = isPriceRangeQuestion
     ? (currentAnswer ?? getDefaultPriceRange(currentQuestion))
     : null;
@@ -57,7 +92,8 @@ export default function Question({ questions, category = "laptops" }) {
     ((currentQuestionIndex + 1) / questions.length) * 100,
   );
 
-  const categoryLabel = categoryLabels[category] ?? "Product";
+  const categoryLabel =
+    searchSession?.intent?.category_name ?? categoryLabels[category] ?? "Product";
 
   const primaryButtonClass =
     "inline-flex h-12 items-center justify-center rounded-xl px-6 text-sm font-bold tracking-wide transition-all duration-300";
@@ -89,14 +125,25 @@ export default function Question({ questions, category = "laptops" }) {
     try {
       setSubmittingResults(true);
 
+      const isUniversalSearch = Boolean(searchSession?.query);
       const response = await fetch(
-        `http://127.0.0.1:8000/api/recommendations/${category}`,
+        isUniversalSearch
+          ? `${API_BASE_URL}/api/universal/recommendations`
+          : `${API_BASE_URL}/api/recommendations/${category}`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ answers: finalAnswers }),
+          body: JSON.stringify(
+            isUniversalSearch
+              ? {
+                  query: searchSession.query,
+                  intent: searchSession.intent,
+                  answers: finalAnswers,
+                }
+              : { answers: finalAnswers },
+          ),
         },
       );
 
@@ -117,6 +164,8 @@ export default function Question({ questions, category = "laptops" }) {
         `purchasepilot-results-${category}`,
         JSON.stringify({
           category,
+          query: searchSession?.query,
+          intent: searchSession?.intent,
           questions,
           answers: finalAnswers,
           products: recommendations,
@@ -225,13 +274,10 @@ export default function Question({ questions, category = "laptops" }) {
     const numericValue = Number(value);
 
     if (!Number.isFinite(numericValue)) {
-      return currentQuestion.min;
+      return priceMinimum;
     }
 
-    return Math.min(
-      currentQuestion.max,
-      Math.max(currentQuestion.min, numericValue),
-    );
+    return Math.min(priceMaximum, Math.max(priceMinimum, numericValue));
   }
 
   function handlePriceChange(field, value) {
@@ -323,10 +369,10 @@ export default function Question({ questions, category = "laptops" }) {
                         </span>
 
                         <input
-                          type="number"
-                          min={currentQuestion.min}
-                          max={priceRange.max}
-                          step={currentQuestion.step}
+                        type="number"
+                        min={priceMinimum}
+                        max={priceRange.max}
+                        step={priceStep}
                           value={priceRange.min}
                           onChange={(event) =>
                             handlePriceChange("min", event.target.value)
@@ -344,10 +390,10 @@ export default function Question({ questions, category = "laptops" }) {
                         </span>
 
                         <input
-                          type="number"
-                          min={priceRange.min}
-                          max={currentQuestion.max}
-                          step={currentQuestion.step}
+                        type="number"
+                        min={priceRange.min}
+                        max={priceMaximum}
+                        step={priceStep}
                           value={priceRange.max}
                           onChange={(event) =>
                             handlePriceChange("max", event.target.value)
@@ -361,10 +407,10 @@ export default function Question({ questions, category = "laptops" }) {
                   <div className="rounded-[1.5rem] border border-blue-100 bg-white/65 p-4 shadow-sm shadow-blue-100/40 backdrop-blur-md">
                     <div className="space-y-4">
                       <input
-                        type="range"
-                        min={currentQuestion.min}
-                        max={currentQuestion.max}
-                        step={currentQuestion.step}
+                      type="range"
+                      min={priceMinimum}
+                      max={priceMaximum}
+                      step={priceStep}
                         value={priceRange.min}
                         onChange={(event) =>
                           handlePriceChange("min", event.target.value)
@@ -374,10 +420,10 @@ export default function Question({ questions, category = "laptops" }) {
                       />
 
                       <input
-                        type="range"
-                        min={currentQuestion.min}
-                        max={currentQuestion.max}
-                        step={currentQuestion.step}
+                      type="range"
+                      min={priceMinimum}
+                      max={priceMaximum}
+                      step={priceStep}
                         value={priceRange.max}
                         onChange={(event) =>
                           handlePriceChange("max", event.target.value)
