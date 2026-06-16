@@ -792,22 +792,11 @@ export default function ResultsPage() {
                       </div>
                     </div>
 
-                    <div className="mt-7 flex flex-col overflow-hidden rounded-xl border border-gray-200 sm:flex-row">
-                      <div
-                        className="flex flex-1 flex-col justify-center bg-white px-5 py-3 text-sm text-gray-500"
-                      >
-                        <span className="text-xs font-bold uppercase tracking-wide text-gray-400">
-                          Search phrase
-                        </span>
-                        <span className="mt-1 font-semibold text-gray-950">
-                          {product.search_query || productTitle}
-                        </span>
-                      </div>
-
+                    <div className="mt-7 overflow-hidden rounded-xl border border-gray-200">
                       <button
                         type="button"
                         onClick={() => toggleBasicProductDetails(product)}
-                        className="flex flex-1 items-center justify-center gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 text-sm font-bold text-gray-950 transition hover:bg-gray-100 sm:border-l sm:border-t-0"
+                        className="flex w-full items-center justify-center gap-2 bg-gray-50 px-5 py-3 text-sm font-bold text-gray-950 transition hover:bg-gray-100"
                       >
                         {isExpanded ? "Hide details" : "View more details"}
                         <span className="text-gray-400">

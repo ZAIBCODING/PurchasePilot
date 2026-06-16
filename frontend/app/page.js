@@ -361,7 +361,7 @@ export default function Home() {
               Benefits
             </p>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-gray-900 md:text-4xl">
-              Why GearPilot helps
+              Why PurchasePilot helps
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-gray-500">
               Shop with more clarity, compare the details that matter, and avoid
@@ -577,7 +577,6 @@ export default function Home() {
         <p className="text-sm font-semibold text-gray-500">
           PurchasePilot — AI product finder for smarter tech shopping.
         </p>
-        <p>“As an Amazon Associate I earn from qualifying purchases.”</p>
       </footer>
     </main>
   );
