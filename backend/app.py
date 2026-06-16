@@ -65,7 +65,7 @@ RESTRICTED_TERMS = [
     "adult toy",
 ]
 
-app = FastAPI()
+app = FastAPI(title="PurchasePilot API")
 
 seed_sample_laptops()
 
