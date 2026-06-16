@@ -2,15 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "experimentalServices": {
     "frontend": {
-      "root": "frontend",
+      "entrypoint": "frontend",
       "routePrefix": "/",
       "framework": "nextjs"
     },
     "backend": {
-      "root": "backend",
+      "entrypoint": "backend/app.py",
       "routePrefix": "/_/backend",
-      "framework": "fastapi",
-      "entrypoint": "app.py"
+      "framework": "fastapi"
     }
   }
 }
