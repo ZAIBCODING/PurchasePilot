@@ -323,7 +323,11 @@ export default function ResultsPage() {
     const currentRange =
       resultData.answers[question.id] ?? getDefaultPriceRange(question);
 
-    const nextValue = clampPriceValue(question, value);
+    const numericValue = Number(value);
+    const nextValue =
+      field === "max" && Number.isFinite(numericValue)
+        ? Math.max(numericValue, currentRange.min)
+        : clampPriceValue(question, value);
 
     if (field === "min") {
       saveEditedAnswer(question, {
@@ -440,7 +444,6 @@ export default function ResultsPage() {
               <input
                 type="number"
                 min={priceRange.min}
-                max={question.max}
                 step={question.step}
                 value={priceRange.max}
                 onChange={(event) =>
