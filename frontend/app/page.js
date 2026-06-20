@@ -251,42 +251,6 @@ export default function Home() {
           </p>
 
           <ProductSearchBar className="mt-10" />
-
-          <div className="mt-20 flex flex-col items-center md:mt-24">
-            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.35em] text-blue-500/80">
-              Popular Searches
-            </p>
-
-            <div className="flex flex-wrap justify-center gap-4">
-              <button
-                onClick={() => router.push("/find/laptops")}
-                className={categoryButtonClass}
-              >
-                <span className="relative z-10">Find Laptops</span>
-              </button>
-
-              <button
-                onClick={() => router.push("/find/keyboards")}
-                className={categoryButtonClass}
-              >
-                <span className="relative z-10">Find Keyboards</span>
-              </button>
-
-              <button
-                onClick={() => router.push("/find/mice")}
-                className={categoryButtonClass}
-              >
-                <span className="relative z-10">Find Mice</span>
-              </button>
-
-              <button
-                onClick={() => router.push("/find/monitors")}
-                className={categoryButtonClass}
-              >
-                <span className="relative z-10">Find Monitors</span>
-              </button>
-            </div>
-          </div>
         </div>
       </section>
 
